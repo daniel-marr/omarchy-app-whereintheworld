@@ -1,0 +1,15 @@
+.pragma library
+// Stroke icons on a 24 px grid, drawn by Icon.qml in the theme's colours.
+var globe = "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0 -18M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3 -3 15 0 18"
+var search = "M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0 -14M20 20l-4 -4"
+var sliders = "M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4"
+var speaker = "M4 9h4l5 -4v14l-5 -4H4zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"
+var speakerOff = "M4 9h4l5 -4v14l-5 -4H4zM17 9.5l5 5M22 9.5l-5 5"
+var close = "M6 6l12 12M18 6L6 18"
+var plus = "M12 5v14M5 12h14"
+var minus = "M5 12h14"
+var target = "M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0 -16M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0 -6"
+var chevronDown = "M6 9l6 6l6 -6"
+var bulb = "M9 18h6M10 21h4M12 3a6 6 0 0 0 -4 10.5c0.8 0.8 1 1.5 1 2.5h6c0 -1 0.2 -1.7 1 -2.5A6 6 0 0 0 12 3z"
+var arrowUp = "M12 19V5M5 12l7 -7l7 7"
+var keyboard = "M3 7h18v10H3zM7 11h.01M11 11h.01M15 11h.01M8 14h8"

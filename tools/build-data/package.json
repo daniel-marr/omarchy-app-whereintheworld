@@ -1,0 +1,16 @@
+{
+  "name": "whereintheworld-build-data",
+  "private": true,
+  "type": "module",
+  "description": "Builds the map, place and flag data compiled into Where in the World. Run with bin/build-data.",
+  "dependencies": {
+    "country-json": "2.3.0",
+    "d3-geo": "3.1.1",
+    "earcut": "3.0.1",
+    "flag-icons": "7.2.3",
+    "polylabel": "2.0.1",
+    "topojson-client": "3.1.0",
+    "world-atlas": "2.0.2",
+    "world-countries": "5.1.0"
+  }
+}

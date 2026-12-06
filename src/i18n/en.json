@@ -1,0 +1,15 @@
+{
+  "It has %n neighbours, including %1 and %2.": { "one": "It has %n neighbour, including %1 and %2.", "other": "It has %n neighbours, including %1 and %2." },
+  "%n other countries use it too.": { "one": "One other country uses it too.", "other": "%n other countries use it too." },
+  "%n countries here use it.": { "one": "%n country here uses it.", "other": "%n countries here use it." },
+  "%n oceans and seas": { "one": "%n ocean or sea", "other": "%n oceans and seas" },
+  "%n currencies": { "one": "%n currency", "other": "%n currencies" },
+  "%n countries": { "one": "%n country", "other": "%n countries" },
+  "%n misses": { "one": "%n miss", "other": "%n misses" },
+  "and %n more": { "one": "and %n more", "other": "and %n more" },
+  "Practise these %n": { "one": "Practise this one", "other": "Practise these %n" },
+  "Last %n runs": { "one": "Last run", "other": "Last %n runs" },
+  "%n runs": { "one": "%n run", "other": "%n runs" },
+  "This deletes %1 and their %n saved runs. It can't be undone.": { "one": "This deletes %1 and their saved run. It can't be undone.", "other": "This deletes %1 and their %n saved runs. It can't be undone." },
+  "Scores over the last %n runs, from %1% to %2%": { "one": "Scores over the last %n runs, from %1% to %2%", "other": "Scores over the last %n runs, from %1% to %2%" }
+}

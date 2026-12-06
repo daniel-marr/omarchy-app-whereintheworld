@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Where in the World
+Comment=Learn countries, capitals, flags, currencies, oceans and seas
+Exec=whereintheworld
+Icon=whereintheworld
+Terminal=false
+Categories=Education;Geography;
+Keywords=geography;map;globe;quiz;countries;capitals;flags;currency;
+StartupWMClass=whereintheworld

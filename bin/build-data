@@ -1,0 +1,10 @@
+#!/bin/sh
+# Rebuilds src/data, src/flags, src/sounds and src/i18n/places from the open
+# datasets in tools/build-data. Needs Node and npm; the app itself needs
+# neither. The output is committed, so packaging never runs this.
+set -eu
+
+ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
+cd "$ROOT/tools/build-data"
+npm ci --no-audit --no-fund
+node build.mjs
