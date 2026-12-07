@@ -268,5 +268,6 @@
         <file>sounds/finished.wav</file>
         <file>sounds/right.wav</file>
         <file>sounds/wrong.wav</file>
+        <file>imagery/earth.jpg</file>
     </qresource>
 </RCC>

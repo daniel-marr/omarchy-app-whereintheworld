@@ -60,7 +60,11 @@ ApplicationWindow {
         page = "explore"
     }
     function goBack() {
-        if (help.visible) help.visible = false
+        // Escape first gives the keyboard back from a text field. The search
+        // box also clears; the name fields keep what was typed.
+        if (typing && activeFocusItem === topBar.search.input) topBar.search.done()
+        else if (typing && !namePrompt.visible) content.forceActiveFocus()
+        else if (help.visible) help.visible = false
         else if (confirm.visible) confirming = ""
         else if (namePrompt.visible && !needsPlayer) namePrompt.visible = false
         else if (setup.visible) setup.visible = false
@@ -171,7 +175,7 @@ ApplicationWindow {
         LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
         LayoutMirroring.childrenInherit: true
 
-        WorldMap {
+        StyledMap {
             id: map
             anchors.fill: parent
             anchors.topMargin: win.page === "quiz" ? 0 : topBar.height
@@ -192,17 +196,6 @@ ApplicationWindow {
             leftInset: win.page === "quiz" ? quizPanel.width + theme.space * 8 : 0
             focusRightInset: card.visible && !win.narrowCard ? card.width + theme.space * 8 : 0
 
-            fillPalette: theme.mapPalette
-            oceanColor: theme.ocean
-            dimColor: theme.dimLand
-            borderColor: theme.ocean
-            graticuleColor: theme.graticule
-            rimColor: theme.divider
-            labelColor: theme.foreground
-            accentColor: theme.accent
-            rightColor: theme.right
-            wrongColor: theme.wrong
-            labelFont: Qt.font({ family: theme.fontFamily, pixelSize: theme.fontCaption, weight: Font.Medium })
 
             onPlaceClicked: id => {
                 if (win.page === "quiz") {
@@ -266,15 +259,17 @@ ApplicationWindow {
             x: theme.space * 6
             y: theme.space * 7
             width: Math.round(theme.fontBody * 21)
-            height: Math.min(implicitHeight, parent.height - hintBar.height - theme.space * 12)
+            // Stops short of the zoom buttons, which stay in the bottom-left corner.
+            height: Math.min(implicitHeight, parent.height - hintBar.height - zoomControls.height - theme.space * 18)
             onQuit: win.goBack()
         }
 
         ZoomControls {
+            id: zoomControls
             visible: win.onMap && !(win.narrowCard && card.visible)
             map: map
             anchors.left: parent.left
-            anchors.leftMargin: win.page === "quiz" ? quizPanel.width + theme.space * 12 : theme.space * 5
+            anchors.leftMargin: theme.space * 5
             anchors.bottom: hintBar.top
             anchors.bottomMargin: theme.space * 5
         }

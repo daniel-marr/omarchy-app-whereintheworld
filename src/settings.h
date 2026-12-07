@@ -15,6 +15,9 @@ class Settings : public QObject {
     Q_PROPERTY(QString region READ region WRITE setRegion NOTIFY changed)
     Q_PROPERTY(QString prompt READ prompt WRITE setPrompt NOTIFY changed)
     Q_PROPERTY(QString player READ player WRITE setPlayer NOTIFY changed)
+    // How the map is drawn: "theme" (Omarchy's colours), "map" (atlas
+    // colours) or "satellite". The rest of the window always follows Omarchy.
+    Q_PROPERTY(QString mapStyle READ mapStyle WRITE setMapStyle NOTIFY changed)
 
 public:
     explicit Settings(const QString &path = {}, QObject *parent = nullptr);
@@ -27,6 +30,10 @@ public:
     QString region() const { return value("region", "world").toString(); }
     QString prompt() const { return value("prompt", "country").toString(); }
     QString player() const { return value("player", QString()).toString(); }
+    QString mapStyle() const {
+        const QString s = value("mapStyle", "theme").toString();
+        return s == "map" || s == "satellite" ? s : QStringLiteral("theme");
+    }
 
     void setSound(bool v) { set("sound", v); }
     void setHard(bool v) { set("hard", v); }
@@ -36,6 +43,7 @@ public:
     void setRegion(const QString &v) { set("region", v); }
     void setPrompt(const QString &v) { set("prompt", v); }
     void setPlayer(const QString &v) { set("player", v); }
+    void setMapStyle(const QString &v) { set("mapStyle", v); }
 
     Q_INVOKABLE void toggleSound() { setSound(!sound()); }
 

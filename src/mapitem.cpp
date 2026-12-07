@@ -2,7 +2,10 @@
 
 #include <QCursor>
 #include <QQuickWindow>
+#include <QImage>
 #include <QSGFlatColorMaterial>
+#include <QSGOpaqueTextureMaterial>
+#include <QSGTexture>
 #include <QSGGeometryNode>
 #include <QSGTextNode>
 #include <QSGVertexColorMaterial>
@@ -20,8 +23,9 @@ const GeoData *s_geo = nullptr;
 
 // Where each region is framed on the flat map, and where the globe turns to
 // show it. Continents use Mercator, which keeps shapes familiar at that
-// scale; the world uses Equal Earth. Oceania is centred on 170°E so the
-// Pacific islands are not split by the seam.
+// scale. The world is a Miller map filling the view edge to edge, like a
+// wall map, and scrolls sideways without end. Oceania is centred on 170°E
+// so the Pacific islands are not split by the seam.
 struct Frame {
     const char *key;
     Projection::Kind kind;
@@ -30,14 +34,14 @@ struct Frame {
     double globeLon, globeLat, globeZoom;
 };
 const Frame kFrames[] = {
-    {"world", Projection::EqualEarth, 0, -180, -58, 180, 84, 10, 20, 1.0},
+    {"world", Projection::Miller, 0, -180, -58, 180, 84, 10, 20, 1.0},
     {"africa", Projection::Mercator, 0, -26, -36, 60, 38, 18, 2, 1.55},
     {"asia", Projection::Mercator, 0, 25, -11, 148, 60, 95, 30, 1.35},
     {"europe", Projection::Mercator, 0, -25, 34, 45, 71, 15, 52, 2.3},
     {"north-america", Projection::Mercator, 0, -168, 6, -12, 78, -95, 42, 1.4},
     {"south-america", Projection::Mercator, 0, -84, -56, -32, 14, -60, -18, 1.6},
     {"oceania", Projection::Mercator, -170, 110, -48, 230, 20, 160, -15, 1.3},
-    {"water", Projection::EqualEarth, 0, -180, -80, 180, 85, -20, 5, 1.0},
+    {"water", Projection::Miller, 0, -180, -78, 180, 85, -20, 5, 1.0},
 };
 
 const Frame &frameFor(const QString &region) {
@@ -66,6 +70,9 @@ bool sameKind(const Projection &a, const Projection &b) {
     return a.isGlobe() || a.lambda == b.lambda;
 }
 
+// Every geometry here is indexed. Qt draws a geometry that has vertices but
+// no indices as a plain list, so a layer with nothing to show is given no
+// vertices either (see the allocate calls in updatePaintNode).
 QSGGeometryNode *makeNode(bool coloured, QSGGeometry::DrawingMode mode) {
     auto *geometry = new QSGGeometry(coloured ? QSGGeometry::defaultAttributes_ColoredPoint2D()
                                               : QSGGeometry::defaultAttributes_Point2D(),
@@ -86,6 +93,35 @@ QSGGeometryNode *makeNode(bool coloured, QSGGeometry::DrawingMode mode) {
     return node;
 }
 
+// The satellite image draped over the ocean sphere. The node owns its
+// texture, so it is freed on the render thread with the node.
+class ImageNode : public QSGGeometryNode {
+public:
+    ImageNode() {
+        auto *g = new QSGGeometry(QSGGeometry::defaultAttributes_TexturedPoint2D(), 0, 0, QSGGeometry::UnsignedIntType);
+        g->setDrawingMode(QSGGeometry::DrawTriangles);
+        setGeometry(g);
+        setFlag(OwnsGeometry);
+        setMaterial(&m_material);
+        m_material.setFiltering(QSGTexture::Linear);
+        m_material.setMipmapFiltering(QSGTexture::None);
+        m_material.setHorizontalWrapMode(QSGTexture::ClampToEdge);
+        m_material.setVerticalWrapMode(QSGTexture::ClampToEdge);
+    }
+    ~ImageNode() override { delete m_texture; }
+    bool hasTexture() const { return m_texture; }
+    void setTexture(QSGTexture *t) {
+        delete m_texture;
+        m_texture = t;
+        m_material.setTexture(t);
+        markDirty(DirtyMaterial);
+    }
+
+private:
+    QSGOpaqueTextureMaterial m_material;
+    QSGTexture *m_texture = nullptr;
+};
+
 void setFlatColour(QSGGeometryNode *node, const QColor &c) {
     auto *m = static_cast<QSGFlatColorMaterial *>(node->material());
     if (m->color() != c) {
@@ -103,6 +139,9 @@ void MapItem::Vertices::build(const float *lonLat, const float *cellLon, int n) 
     eex.resize(n);
     eey.resize(n);
     mercY.resize(n);
+    tu.resize(n);
+    tv.resize(n);
+    millY.resize(n);
     ux.resize(n);
     uy.resize(n);
     uz.resize(n);
@@ -113,10 +152,70 @@ void MapItem::Vertices::build(const float *lonLat, const float *cellLon, int n) 
         eex[i] = float(Projection::equalEarthX(p));
         eey[i] = float(Projection::equalEarthY(p));
         mercY[i] = float(Projection::mercatorY(p));
+        millY[i] = float(Projection::millerY(p));
+        tu[i] = (lonLat[i * 2] + 180.0f) / 360.0f;
+        tv[i] = (90.0f - lonLat[i * 2 + 1]) / 180.0f;
         ux[i] = float(std::cos(p) * std::cos(l));
         uy[i] = float(std::cos(p) * std::sin(l));
         uz[i] = float(std::sin(p));
     }
+}
+
+const MapItem::Shared *MapItem::shared(const GeoData *geo) {
+    static std::unique_ptr<Shared> s;
+    if (s)
+        return s.get();
+    s = std::make_unique<Shared>();
+    s->fill.build(geo->meshLonLat.constData(), geo->meshCellLon.constData(), geo->meshPlace.size());
+    s->lines.build(geo->lineLonLat.constData(), nullptr, geo->lineLonLat.size() / 2);
+
+    // The ocean is a sphere of 2° cells projected like the land, so it is a
+    // rectangle on the flat maps, an oval on Equal Earth and a disc on the
+    // globe, and morphs between them with everything else. It is also what
+    // the satellite image is draped on, so the cells are small enough for
+    // the image to line up with the borders.
+    {
+        QVector<float> lonLat, cells;
+        for (int lon = -180; lon < 180; lon += 2) {
+            for (int lat = -90; lat < 90; lat += 2) {
+                const int base = lonLat.size() / 2;
+                const float pts[8] = {float(lon), float(lat), float(lon + 2), float(lat),
+                                      float(lon + 2), float(lat + 2), float(lon), float(lat + 2)};
+                for (int k = 0; k < 4; ++k) {
+                    lonLat << pts[k * 2] << pts[k * 2 + 1];
+                    cells << float(lon + 1);
+                }
+                s->oceanTriangles << base << base + 1 << base + 2 << base << base + 2 << base + 3;
+            }
+        }
+        s->ocean.build(lonLat.constData(), cells.constData(), lonLat.size() / 2);
+    }
+    // Graticule every 30°.
+    {
+        QVector<float> lonLat;
+        auto line = [&](const QVector<QPointF> &pts) {
+            for (int i = 0; i < pts.size(); ++i) {
+                const int index = lonLat.size() / 2;
+                lonLat << float(pts[i].x()) << float(pts[i].y());
+                if (i > 0)
+                    s->gridSegments << index - 1 << index;
+            }
+        };
+        for (int lon = -180; lon <= 180; lon += 30) {
+            QVector<QPointF> pts;
+            for (int lat = -80; lat <= 80; lat += 2)
+                pts << QPointF(lon, lat);
+            line(pts);
+        }
+        for (int lat = -60; lat <= 60; lat += 30) {
+            QVector<QPointF> pts;
+            for (int lon = -180; lon <= 180; lon += 2)
+                pts << QPointF(lon, lat);
+            line(pts);
+        }
+        s->grid.build(lonLat.constData(), nullptr, lonLat.size() / 2);
+    }
+    return s.get();
 }
 
 void MapItem::setGeoData(const GeoData *geo) {
@@ -141,56 +240,10 @@ MapItem::MapItem(QQuickItem *parent) : QQuickItem(parent), m_geo(s_geo) {
     m_wrong = QColor("#e5534b");
 
     if (m_geo) {
-        m_fill.build(m_geo->meshLonLat.constData(), m_geo->meshCellLon.constData(), m_geo->meshPlace.size());
-        m_lines.build(m_geo->lineLonLat.constData(), nullptr, m_geo->lineLonLat.size() / 2);
+        m_shared = shared(m_geo);
         m_scope.fill(false, m_geo->count());
         m_found.fill(false, m_geo->count());
         m_placeColour.fill(0, m_geo->count());
-    }
-
-    // The ocean is a sphere of 4° cells projected like the land, so it is a
-    // rectangle on Mercator, an ellipse on Equal Earth and a disc on the globe,
-    // and morphs between them with everything else.
-    {
-        QVector<float> lonLat, cells;
-        for (int lon = -180; lon < 180; lon += 4) {
-            for (int lat = -90; lat < 90; lat += 4) {
-                const int base = lonLat.size() / 2;
-                const float pts[8] = {float(lon), float(lat), float(lon + 4), float(lat),
-                                      float(lon + 4), float(lat + 4), float(lon), float(lat + 4)};
-                for (int k = 0; k < 4; ++k) {
-                    lonLat << pts[k * 2] << pts[k * 2 + 1];
-                    cells << float(lon + 2);
-                }
-                m_oceanTriangles << base << base + 1 << base + 2 << base << base + 2 << base + 3;
-            }
-        }
-        m_ocean_.build(lonLat.constData(), cells.constData(), lonLat.size() / 2);
-    }
-    // Graticule every 30°.
-    {
-        QVector<float> lonLat;
-        auto line = [&](const QVector<QPointF> &pts) {
-            for (int i = 0; i < pts.size(); ++i) {
-                const int index = lonLat.size() / 2;
-                lonLat << float(pts[i].x()) << float(pts[i].y());
-                if (i > 0)
-                    m_gridSegments << index - 1 << index;
-            }
-        };
-        for (int lon = -180; lon <= 180; lon += 30) {
-            QVector<QPointF> pts;
-            for (int lat = -80; lat <= 80; lat += 2)
-                pts << QPointF(lon, lat);
-            line(pts);
-        }
-        for (int lat = -60; lat <= 60; lat += 30) {
-            QVector<QPointF> pts;
-            for (int lon = -180; lon <= 180; lon += 2)
-                pts << QPointF(lon, lat);
-            line(pts);
-        }
-        m_grid.build(lonLat.constData(), nullptr, lonLat.size() / 2);
     }
 
     m_transition.setStartValue(0.0);
@@ -250,10 +303,15 @@ void MapItem::setView(const QString &view) {
     if (globe && m_t >= 1 && !m_to.base.isGlobe()) {
         // Turn the globe to whatever the map was looking at.
         double lon = 0, lat = 0;
-        if (resolve(m_to).inverse(contentRect().center(), &lon, &lat)) {
+        if (resolve(m_to).inverse(anchor(m_to), &lon, &lat)) {
             target.base.lambda = -lon;
             target.base.phi = -std::clamp(lat, -60.0, 60.0);
         }
+    } else if (!globe && m_t >= 1 && m_to.base.isGlobe() && target.base.kind == Projection::Miller) {
+        // And unroll the map with the globe's longitude in the middle.
+        View v = millerView(target);
+        v.x = std::remainder(-m_to.base.lambda * kRad, 2 * kPi);
+        target = fromMillerView(target, v);
     }
     m_globe = globe;
     animateTo(target, 650);
@@ -346,6 +404,27 @@ QString MapItem::hoveredId() const {
     return m_geo && m_hovered > 0 ? m_geo->place(m_hovered).id : QString();
 }
 
+void MapItem::setMapStyle(const QString &style) {
+    const bool satellite = style == QLatin1String("satellite");
+    if (style == mapStyle())
+        return;
+    m_satellite = satellite;
+    m_mapStyle = satellite ? QStringLiteral("satellite") : style;
+    m_styleDirty = true;
+    m_labelsDirty = true;
+    markDirty(true, true);
+    emit mapStyleChanged();
+}
+
+void MapItem::setLabelOutlineColor(const QColor &c) {
+    if (c == m_labelOutline)
+        return;
+    m_labelOutline = c;
+    m_labelsDirty = true;
+    update();
+    emit styleChanged();
+}
+
 void MapItem::setNamesRevision(int revision) {
     if (revision == m_namesRevision)
         return;
@@ -431,6 +510,19 @@ MapItem::Camera MapItem::fittedCamera(bool globe, const QString &region) const {
         c.base.tx = rect.center().x();
         c.base.ty = rect.center().y();
         c.zoom = f.globeZoom;
+    } else if (f.kind == Projection::Miller) {
+        // Edge to edge: the frame's latitudes fill the height or 356° of
+        // longitude fill the width, whichever is bigger, and the rest is
+        // cropped. Slightly under 360° keeps the edges covered while the map
+        // scrolls round.
+        const QRectF full = boundingRect();
+        const double yS = Projection::millerY(f.south * kRad), yN = Projection::millerY(f.north * kRad);
+        c.base.kind = Projection::Miller;
+        c.base.lambda = f.lambda;
+        c.base.phi = 0;
+        c.base.k = std::max(full.width() / (2 * kPi * 356 / 360), full.height() / (yN - yS));
+        c.base.tx = full.center().x() - c.base.k * f.globeLon * kRad;
+        c.base.ty = full.center().y() + c.base.k * (yN + yS) / 2;
     } else {
         c.base.kind = f.kind;
         c.base.lambda = f.lambda;
@@ -440,10 +532,59 @@ MapItem::Camera MapItem::fittedCamera(bool globe, const QString &region) const {
     return c;
 }
 
+QPointF MapItem::anchor(const Camera &c) const {
+    return c.base.kind == Projection::Miller ? boundingRect().center() : contentRect().center();
+}
+
+MapItem::View MapItem::millerView(const Camera &c) const {
+    const QPointF a = anchor(c);
+    const double k = c.base.k * c.zoom;
+    const double h = c.pan.x() + c.zoom * (c.base.tx - a.x()), v = c.pan.y() + c.zoom * (c.base.ty - a.y());
+    return {c.zoom, -h / k, v / k};
+}
+
+MapItem::Camera MapItem::fromMillerView(const Camera &like, const View &v) const {
+    Camera c = like;
+    c.zoom = v.zoom;
+    const QPointF a = anchor(c);
+    const double k = c.base.k * c.zoom;
+    c.pan = QPointF(-v.x * k - c.zoom * (c.base.tx - a.x()), v.y * k - c.zoom * (c.base.ty - a.y()));
+    return c;
+}
+
+// The oval world the rectangle folds into on its way to the globe: Equal
+// Earth across the full width, with the same seam as the rectangle so no
+// piece of the map changes side, and the same longitude in the middle.
+Projection MapItem::waypoint(const Projection &miller) const {
+    Projection w;
+    w.kind = Projection::EqualEarth;
+    w.lambda = miller.lambda;
+    w.fit(boundingRect().adjusted(8, 8, -8, -8), Projection::boxOutline(-180, -58, 180, 84));
+    const QPointF centre = boundingRect().center();
+    double lon = 0, lat = 0;
+    if (miller.inverse(centre, &lon, &lat)) {
+        QPointF s;
+        w.forward(lon, 0, &s);
+        w.tx += centre.x() - s.x();
+    }
+    return w;
+}
+
 Projection MapItem::resolve(const Camera &c) const {
     Projection p = c.base;
     p.k *= c.zoom;
-    if (!p.isGlobe()) {
+    if (p.kind == Projection::Miller) {
+        // Sideways scrolling turns the world in whole 2° steps, so the seam
+        // always falls between the 2° cells the map is cut into, and the
+        // rest of the offset is a plain shift.
+        const QPointF a = anchor(c);
+        const double h = c.pan.x() + c.zoom * (c.base.tx - a.x());
+        const double step = 2 * kRad;
+        const double n = std::round(h / p.k / step);
+        p.lambda = std::remainder(c.base.lambda + n * 2, 360.0);
+        p.tx = a.x() + h - n * step * p.k;
+        p.ty = a.y() + c.pan.y() + c.zoom * (c.base.ty - a.y());
+    } else if (!p.isGlobe()) {
         const QPointF centre = contentRect().center();
         p.tx = centre.x() + c.pan.x() + c.zoom * (c.base.tx - centre.x());
         p.ty = centre.y() + c.pan.y() + c.zoom * (c.base.ty - centre.y());
@@ -456,6 +597,17 @@ Projection MapItem::resolve(const Camera &c) const {
 void MapItem::clampFlat(Camera &c) const {
     if (c.base.isGlobe())
         return;
+    if (c.base.kind == Projection::Miller) {
+        // Endless sideways; up and down only as far as the poles.
+        c.zoom = std::clamp(c.zoom, 1.0, 40.0);
+        View v = millerView(c);
+        const double half = boundingRect().height() / 2 / (c.base.k * c.zoom);
+        const double top = Projection::millerY(kPi / 2);
+        v.y = half >= top ? 0 : std::clamp(v.y, -top + half, top - half);
+        v.x = std::remainder(v.x, 2 * kPi);
+        c = fromMillerView(c, v);
+        return;
+    }
     c.zoom = std::clamp(c.zoom, 0.8, 40.0);
     const Projection p = resolve(c);
     const QPointF centre = contentRect().center();
@@ -539,7 +691,19 @@ void MapItem::focusPlace(const QString &id) {
     Camera c = fittedCamera(m_globe, m_region);
     const double spanLon = p.bbox.width() > 300 ? 30 : std::max(1.0, p.bbox.width());
     const double spanLat = std::max(1.0, p.bbox.height());
-    if (c.base.isGlobe()) {
+    if (c.base.kind == Projection::Miller) {
+        const QRectF full = boundingRect();
+        const double lat = p.label.y() * kRad, k = c.base.k;
+        const double w = std::max(4.0, spanLon * kRad * k);
+        const double h = std::max(4.0, (Projection::millerY(std::min(1.5, lat + spanLat * kRad / 2))
+                                        - Projection::millerY(std::max(-1.5, lat - spanLat * kRad / 2))) * k);
+        View v;
+        v.zoom = std::clamp(std::min(full.width() * 0.4 / w, full.height() * 0.4 / h), 1.0, 12.0);
+        v.x = p.label.x() * kRad + (m_focusRightInset / 2) / (k * v.zoom);
+        v.y = Projection::millerY(lat);
+        c = fromMillerView(c, v);
+        clampFlat(c);
+    } else if (c.base.isGlobe()) {
         c.base.lambda = -p.label.x();
         c.base.phi = -std::clamp(p.label.y(), -70.0, 70.0);
         const double span = std::max(spanLon * std::cos(p.label.y() * kRad), spanLat);
@@ -643,7 +807,17 @@ QPointF MapItem::placePoint(const QString &id) const {
     return s;
 }
 
+void MapItem::holdTransition(qreal progress) {
+    if (m_transition.state() == QAbstractAnimation::Running)
+        m_transition.pause();
+    m_t = ease(std::clamp(progress, 0.0, 1.0));
+    markDirty(true);
+}
+
 void MapItem::mousePressEvent(QMouseEvent *event) {
+    // Pressing the map takes the keyboard back from a text field, so its
+    // shortcuts work again.
+    forceActiveFocus(Qt::MouseFocusReason);
     m_pressed = true;
     m_dragging = false;
     m_pressPos = m_lastPos = event->position();
@@ -700,7 +874,7 @@ void MapItem::mouseDoubleClickEvent(QMouseEvent *event) {
     if (c.base.isGlobe()) {
         c.zoom = std::clamp(c.zoom * 1.8, 0.7, 14.0);
     } else {
-        const QPointF centre = contentRect().center(), p = event->position() - centre;
+        const QPointF p = event->position() - anchor(c);
         c.pan = p * (1 - 1.8) + c.pan * 1.8;
         c.zoom *= 1.8;
         clampFlat(c);
@@ -720,7 +894,7 @@ void MapItem::wheelEvent(QWheelEvent *event) {
         const double before = c.zoom;
         c.zoom = std::clamp(c.zoom * factor, 0.8, 40.0);
         const double f = c.zoom / before;
-        const QPointF p = event->position() - contentRect().center();
+        const QPointF p = event->position() - anchor(c);
         c.pan = p * (1 - f) + c.pan * f;
         clampFlat(c);
     }
@@ -768,6 +942,27 @@ bool MapItem::active(int index) const {
 QColor MapItem::fillFor(int index) const {
     const Place &p = m_geo->place(index);
     const bool water = m_region == QLatin1String("water");
+    if (m_satellite) {
+        // Over imagery, places are tinted rather than painted, and a place
+        // with nothing to say is left clear.
+        auto tint = [](QColor c, double a) { c.setAlphaF(a); return c; };
+        QColor c = Qt::transparent;
+        if (p.isWater())
+            c = water ? tint(m_palette.at(p.colour % m_palette.size()), 0.45) : QColor(Qt::transparent);
+        else if (p.kind == Place::Land || water || !active(index))
+            c = tint(Qt::black, 0.5);
+        if (m_found.value(index))
+            c = tint(m_right, 0.62);
+        if (index == m_wrongFlash)
+            c = tint(m_wrong, 0.7);
+        if (index == m_reveal)
+            c = tint(m_accent, 0.25 + 0.45 * m_pulseValue);
+        if (index == m_selected)
+            c = tint(m_accent, 0.5);
+        if (index == m_hovered)
+            c = c.alpha() ? tint(c.lighter(130), c.alphaF()) : tint(Qt::white, 0.22);
+        return c;
+    }
     QColor c;
     if (p.isWater())
         c = water ? m_palette.at(p.colour % m_palette.size()) : m_ocean;
@@ -829,13 +1024,14 @@ void MapItem::project(const Vertices &v, const Projection &p, QVector<float> &xy
     } else {
         const float l0 = float(p.lambda * kRad), pi = float(kPi);
         const bool ee = p.kind == Projection::EqualEarth;
+        const bool miller = p.kind == Projection::Miller;
         for (int i = 0; i < n; ++i) {
             // Wrap by the vertex's cell, so every vertex of a cell lands on
             // the same side of the seam.
             const float ref = v.cell[i] + l0;
             const float lam = v.lam[i] + l0 + (ref > pi ? -2 * pi : ref < -pi ? 2 * pi : 0);
             const float x = ee ? lam * v.eex[i] : lam;
-            const float y = ee ? v.eey[i] : v.mercY[i];
+            const float y = ee ? v.eey[i] : miller ? v.millY[i] : v.mercY[i];
             out[i * 2] = tx + k * x;
             out[i * 2 + 1] = ty - k * y;
             d[i] = 1;
@@ -846,8 +1042,23 @@ void MapItem::project(const Vertices &v, const Projection &p, QVector<float> &xy
 void MapItem::updatePositions() {
     const Projection to = resolve(m_to);
     m_mixed = false;
+    m_cullBelow = -2;
+
+    // Positions blend from projection A to projection B by u. When both ends
+    // are the same kind the camera itself is interpolated instead.
+    Projection a, b;
+    double u = 1;
+    bool cullFromA = false;
     if (m_t >= 1) {
         m_current = to;
+    } else if (m_from.base.kind == Projection::Miller && m_to.base.kind == Projection::Miller) {
+        // Pan and zoom the rectangular map, the short way round the world.
+        const View va = millerView(m_from), vb = millerView(m_to);
+        View v;
+        v.zoom = va.zoom * std::pow(vb.zoom / va.zoom, m_t);
+        v.x = va.x + std::remainder(vb.x - va.x, 2 * kPi) * m_t;
+        v.y = va.y + (vb.y - va.y) * m_t;
+        m_current = resolve(fromMillerView(m_to, v));
     } else {
         const Projection from = resolve(m_from);
         if (sameKind(from, to)) {
@@ -870,28 +1081,63 @@ void MapItem::updatePositions() {
         } else {
             m_mixed = true;
             m_current = m_t < 0.5 ? from : to;
+            a = from;
+            b = to;
+            u = m_t;
+            // The rectangular world folds into the oval first, then the oval
+            // closes round into the globe; going back, the reverse.
+            constexpr double fold = 0.45;
+            if (from.kind == Projection::Miller && to.isGlobe()) {
+                const Projection w = waypoint(from);
+                if (m_t < fold) {
+                    b = w;
+                    u = m_t / fold;
+                } else {
+                    a = w;
+                    u = (m_t - fold) / (1 - fold);
+                }
+            } else if (from.isGlobe() && to.kind == Projection::Miller) {
+                const Projection w = waypoint(to);
+                if (m_t < 1 - fold) {
+                    b = w;
+                    u = m_t / (1 - fold);
+                } else {
+                    a = w;
+                    u = (m_t - (1 - fold)) / fold;
+                }
+            }
+            // How far round the globe triangles are kept while it opens or
+            // closes: the near hemisphere at the globe end, all of it at the
+            // flat end.
+            if (b.isGlobe())
+                m_cullBelow = float(std::cos((180 - 90 * u) * kRad));
+            else if (a.isGlobe()) {
+                m_cullBelow = float(std::cos((90 + 90 * u) * kRad));
+                cullFromA = true;
+            }
         }
     }
+    if (!m_mixed && m_current.isGlobe())
+        m_cullBelow = 0;
 
     auto run = [&](const Vertices &v, QVector<float> &xy, QVector<float> &depth) {
         if (!m_mixed) {
             project(v, m_current, xy, depth);
             return;
         }
-        const Projection from = resolve(m_from);
-        project(v, from, m_fromXY, m_fromDepth);
-        project(v, to, xy, depth);
-        const float t = float(m_t);
+        project(v, a, m_fromXY, m_fromDepth);
+        project(v, b, xy, depth);
+        const float t = float(u);
         for (int i = 0; i < v.count * 2; ++i)
             xy[i] = m_fromXY[i] + (xy[i] - m_fromXY[i]) * t;
         // Culling reads the globe side's depth.
-        if (from.isGlobe())
+        if (cullFromA)
             depth = m_fromDepth;
     };
-    run(m_fill, m_fillXY, m_fillDepth);
-    run(m_lines, m_lineXY, m_lineDepth);
-    run(m_ocean_, m_oceanXY, m_oceanDepth);
-    run(m_grid, m_gridXY, m_gridDepth);
+    run(m_shared->fill, m_fillXY, m_fillDepth);
+    run(m_shared->lines, m_lineXY, m_lineDepth);
+    run(m_shared->ocean, m_oceanXY, m_oceanDepth);
+    run(m_shared->grid, m_gridXY, m_gridDepth);
     m_positionsDirty = false;
 }
 
@@ -913,6 +1159,8 @@ void MapItem::updateTinyPlaces() {
     const bool worldView = !m_quizMode && m_region == QLatin1String("world") && m_to.zoom < 1.5 && !m_to.base.isGlobe();
     if (worldView)
         return;
+    // Not under the chips or panels laid over the map.
+    const QRectF visible = boundingRect().adjusted(m_leftInset, m_topInset, -m_rightInset, -m_bottomInset);
     for (int i = 1; i < m_geo->count(); ++i) {
         const Place &p = m_geo->place(i);
         if (p.kind != Place::Country || !p.quiz || (m_quizMode && !active(i)))
@@ -920,7 +1168,7 @@ void MapItem::updateTinyPlaces() {
         if (std::sqrt(p.size) * pixelsPerDegree(i) >= 6)
             continue;
         QPointF s;
-        if (m_current.forward(p.label.x(), p.label.y(), &s) && boundingRect().contains(s))
+        if (m_current.forward(p.label.x(), p.label.y(), &s) && visible.contains(s))
             m_tiny << i;
     }
 }
@@ -931,6 +1179,7 @@ QSGNode *MapItem::updatePaintNode(QSGNode *old, UpdatePaintNodeData *) {
     QSGNode *root = old;
     if (!root) {
         root = new QSGNode;
+        root->appendChildNode(new ImageNode);                               // satellite
         root->appendChildNode(makeNode(false, QSGGeometry::DrawTriangles)); // ocean
         root->appendChildNode(makeNode(false, QSGGeometry::DrawLines));     // graticule
         root->appendChildNode(makeNode(true, QSGGeometry::DrawTriangles));  // fills
@@ -940,13 +1189,26 @@ QSGNode *MapItem::updatePaintNode(QSGNode *old, UpdatePaintNodeData *) {
         root->appendChildNode(new QSGNode);                                 // labels
         m_positionsDirty = m_coloursDirty = m_labelsDirty = m_styleDirty = true;
     }
-    auto *oceanNode = static_cast<QSGGeometryNode *>(root->childAtIndex(0));
-    auto *gridNode = static_cast<QSGGeometryNode *>(root->childAtIndex(1));
-    auto *fillNode = static_cast<QSGGeometryNode *>(root->childAtIndex(2));
-    auto *borderNode = static_cast<QSGGeometryNode *>(root->childAtIndex(3));
-    auto *rimNode = static_cast<QSGGeometryNode *>(root->childAtIndex(4));
-    auto *dotNode = static_cast<QSGGeometryNode *>(root->childAtIndex(5));
-    QSGNode *labelRoot = root->childAtIndex(6);
+    auto *imageNode = static_cast<ImageNode *>(root->childAtIndex(0));
+    auto *oceanNode = static_cast<QSGGeometryNode *>(root->childAtIndex(1));
+    auto *gridNode = static_cast<QSGGeometryNode *>(root->childAtIndex(2));
+    auto *fillNode = static_cast<QSGGeometryNode *>(root->childAtIndex(3));
+    auto *borderNode = static_cast<QSGGeometryNode *>(root->childAtIndex(4));
+    auto *rimNode = static_cast<QSGGeometryNode *>(root->childAtIndex(5));
+    auto *dotNode = static_cast<QSGGeometryNode *>(root->childAtIndex(6));
+    QSGNode *labelRoot = root->childAtIndex(7);
+
+    // The image is decoded only while satellite is showing, and both the
+    // decoded copy and the texture are let go when it isn't.
+    if (m_satellite && !imageNode->hasTexture() && window()) {
+        const QImage earth(QStringLiteral(":/imagery/earth.jpg"));
+        if (!earth.isNull())
+            imageNode->setTexture(window()->createTextureFromImage(earth));
+    } else if (!m_satellite && imageNode->hasTexture()) {
+        imageNode->setTexture(nullptr);
+        imageNode->geometry()->allocate(0, 0);
+        imageNode->markDirty(QSGNode::DirtyGeometry);
+    }
 
     const bool positions = m_positionsDirty, colours = m_coloursDirty || m_styleDirty;
     if (m_positionsDirty)
@@ -960,17 +1222,8 @@ QSGNode *MapItem::updatePaintNode(QSGNode *old, UpdatePaintNodeData *) {
     setFlatColour(borderNode, m_border);
     setFlatColour(rimNode, m_rim);
 
-    // How far round the globe triangles are kept: the near hemisphere on the
-    // globe, everything on a flat map, and in between while morphing.
     const Projection to = resolve(m_to);
-    float cullBelow = -2;
-    if (m_mixed) {
-        const bool towardGlobe = to.isGlobe();
-        const double limit = towardGlobe ? 180 - 90 * m_t : 90 + 90 * m_t;
-        cullBelow = float(std::cos(limit * kRad));
-    } else if (m_current.isGlobe()) {
-        cullBelow = 0;
-    }
+    const float cullBelow = m_cullBelow;
     const bool culling = cullBelow > -1.5;
     const double seam = std::max(m_current.k, to.k) * 1.0;
 
@@ -978,16 +1231,27 @@ QSGNode *MapItem::updatePaintNode(QSGNode *old, UpdatePaintNodeData *) {
         // Ocean.
         QSGGeometry *g = oceanNode->geometry();
         QVector<quint32> idx;
-        idx.reserve(m_oceanTriangles.size());
-        for (int t = 0; t < m_oceanTriangles.size(); t += 3) {
-            const quint32 a = m_oceanTriangles[t], b = m_oceanTriangles[t + 1], c = m_oceanTriangles[t + 2];
+        idx.reserve(m_shared->oceanTriangles.size());
+        for (int t = 0; t < m_shared->oceanTriangles.size(); t += 3) {
+            const quint32 a = m_shared->oceanTriangles[t], b = m_shared->oceanTriangles[t + 1], c = m_shared->oceanTriangles[t + 2];
             if (culling && m_oceanDepth[a] < cullBelow && m_oceanDepth[b] < cullBelow && m_oceanDepth[c] < cullBelow)
                 continue;
             idx << a << b << c;
         }
-        g->allocate(m_ocean_.count, idx.size());
+        const Vertices &ocean = m_shared->ocean;
+        if (m_satellite && imageNode->hasTexture()) {
+            QSGGeometry *ig = imageNode->geometry();
+            ig->allocate(idx.isEmpty() ? 0 : ocean.count, idx.size());
+            auto *iv = ig->vertexDataAsTexturedPoint2D();
+            for (int i = 0; i < ig->vertexCount(); ++i)
+                iv[i].set(m_oceanXY[i * 2], m_oceanXY[i * 2 + 1], ocean.tu[i], ocean.tv[i]);
+            std::copy(idx.cbegin(), idx.cend(), ig->indexDataAsUInt());
+            imageNode->markDirty(QSGNode::DirtyGeometry);
+            idx.clear();
+        }
+        g->allocate(idx.isEmpty() ? 0 : ocean.count, idx.size());
         auto *v = g->vertexDataAsPoint2D();
-        for (int i = 0; i < m_ocean_.count; ++i)
+        for (int i = 0; i < g->vertexCount(); ++i)
             v[i].set(m_oceanXY[i * 2], m_oceanXY[i * 2 + 1]);
         std::copy(idx.cbegin(), idx.cend(), g->indexDataAsUInt());
         oceanNode->markDirty(QSGNode::DirtyGeometry);
@@ -1009,15 +1273,15 @@ QSGNode *MapItem::updatePaintNode(QSGNode *old, UpdatePaintNodeData *) {
                 keep << a << b;
             }
             QSGGeometry *lg = node->geometry();
-            lg->allocate(verts.count, keep.size());
+            lg->allocate(keep.isEmpty() ? 0 : verts.count, keep.size());
             auto *lv = lg->vertexDataAsPoint2D();
-            for (int i = 0; i < verts.count; ++i)
+            for (int i = 0; i < lg->vertexCount(); ++i)
                 lv[i].set(xy[i * 2], xy[i * 2 + 1]);
             std::copy(keep.cbegin(), keep.cend(), lg->indexDataAsUInt());
             node->markDirty(QSGNode::DirtyGeometry);
         };
-        lines(gridNode, m_grid, m_gridXY, m_gridDepth, m_gridSegments, 0, m_gridSegments.size() / 2);
-        lines(borderNode, m_lines, m_lineXY, m_lineDepth, m_geo->segments, 0, m_geo->waterSegmentStart);
+        lines(gridNode, m_shared->grid, m_gridXY, m_gridDepth, m_shared->gridSegments, 0, m_shared->gridSegments.size() / 2);
+        lines(borderNode, m_shared->lines, m_lineXY, m_lineDepth, m_geo->segments, 0, m_geo->waterSegmentStart);
 
         // Rim of the globe.
         QSGGeometry *rg = rimNode->geometry();
@@ -1042,19 +1306,22 @@ QSGNode *MapItem::updatePaintNode(QSGNode *old, UpdatePaintNodeData *) {
         const bool water = m_region == QLatin1String("water");
         const int first = water ? 0 : m_geo->waterTriangles;
         const auto &tris = m_geo->triangles;
+        const quint16 *owner = m_geo->meshPlace.constData();
         QVector<quint32> idx;
         idx.reserve(tris.size() - first * 3);
         for (int t = first * 3; t < tris.size(); t += 3) {
             const quint32 a = tris[t], b = tris[t + 1], c = tris[t + 2];
             if (culling && m_fillDepth[a] < cullBelow && m_fillDepth[b] < cullBelow && m_fillDepth[c] < cullBelow)
                 continue;
+            if (qAlpha(m_placeColour[owner[a]]) == 0)
+                continue;
             idx << a << b << c;
         }
         QSGGeometry *g = fillNode->geometry();
-        g->allocate(m_fill.count, idx.size());
+        g->allocate(idx.isEmpty() ? 0 : m_shared->fill.count, idx.size());
         auto *v = g->vertexDataAsColoredPoint2D();
         const quint16 *place = m_geo->meshPlace.constData();
-        for (int i = 0; i < m_fill.count; ++i) {
+        for (int i = 0; i < g->vertexCount(); ++i) {
             const QRgb c = m_placeColour[place[i]];
             v[i].set(m_fillXY[i * 2], m_fillXY[i * 2 + 1], qRed(c), qGreen(c), qBlue(c), qAlpha(c));
         }
@@ -1106,6 +1373,10 @@ QSGNode *MapItem::updatePaintNode(QSGNode *old, UpdatePaintNodeData *) {
             layout->endLayout();
             QSGTextNode *node = window()->createTextNode();
             node->setColor(m_labelColor);
+            if (m_labelOutline.alpha() > 0) {
+                node->setTextStyle(QSGTextNode::Outline);
+                node->setStyleColor(m_labelOutline);
+            }
             node->setRenderType(QSGTextNode::QtRendering);
             if (!text.isEmpty())
                 node->addTextLayout(QPointF(0, 0), layout.get());

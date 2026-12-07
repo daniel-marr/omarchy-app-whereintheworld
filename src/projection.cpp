@@ -60,8 +60,16 @@ void Projection::unrotate(double &lam, double &ph) const {
     lam = wrap(lam - lambda * kRad);
 }
 
+double Projection::millerY(double ph) {
+    return 1.25 * std::log(std::tan(kPi / 4 + 0.4 * ph));
+}
+
 bool Projection::raw(double lam, double ph, double &x, double &y) const {
     switch (kind) {
+    case Miller:
+        x = lam;
+        y = millerY(ph);
+        return true;
     case EqualEarth:
         x = lam * equalEarthX(ph);
         y = equalEarthY(ph);
@@ -89,6 +97,10 @@ bool Projection::raw(double lam, double ph, double &x, double &y) const {
 
 bool Projection::rawInverse(double x, double y, double &lam, double &ph) const {
     switch (kind) {
+    case Miller:
+        lam = x;
+        ph = 2.5 * std::atan(std::exp(0.8 * y)) - 0.625 * kPi;
+        return std::abs(lam) <= kPi + 1e-9 && std::abs(ph) <= kPi / 2 + 1e-9;
     case EqualEarth: {
         double l = y, l2 = l * l, l6 = l2 * l2 * l2;
         for (int i = 0; i < 12; ++i) {

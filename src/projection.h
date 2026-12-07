@@ -11,7 +11,9 @@
 // Angles are in degrees at the API and radians inside. Screen coordinates are
 // x = tx + k * rawX, y = ty - k * rawY.
 struct Projection {
-    enum Kind { EqualEarth, Mercator, Orthographic };
+    // Miller is the rectangular world map; Equal Earth is the oval one the
+    // world passes through on its way to the globe.
+    enum Kind { EqualEarth, Mercator, Miller, Orthographic };
 
     Kind kind = EqualEarth;
     // Rotation as d3's rotate([lambda, phi]): the globe is centred on
@@ -49,6 +51,7 @@ struct Projection {
     static double equalEarthX(double ph);   // multiplier of lambda
     static double equalEarthY(double ph);
     static double mercatorY(double ph);     // clamped to +/-85 degrees
+    static double millerY(double ph);       // finite at the poles
 
     static constexpr double kMaxMercatorLat = 85.0;
 };

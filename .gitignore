@@ -3,3 +3,4 @@
 /pkgbuild/src/
 *.pkg.tar.*
 /tools/build-data/node_modules/
+/tools/build-data/cache/

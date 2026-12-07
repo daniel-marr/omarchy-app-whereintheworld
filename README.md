@@ -7,7 +7,13 @@ flat map or a spinning globe. A native Omarchy app: one window, driven from the
 keyboard, following your Omarchy theme, font, corner rounding and language as
 you change them.
 
-- **Explore** any region, on the map or the globe. Click a country for its
+- **Three map styles**, picked in Settings: **Theme** draws the map in your
+  Omarchy theme's colours, **Map** in classic atlas colours, and **Satellite**
+  on NASA's Blue Marble imagery. The rest of the window always follows Omarchy.
+- **Explore** any region, on the map or the globe. The world map fills the
+  window edge to edge and scrolls sideways without end, so any country can sit
+  in the middle; switching to the globe folds it through an oval into a sphere.
+  Click a country for its
   flag, capital, population, area, currency and neighbours, or press `/` and
   type to find one.
 - **Quiz** yourself by country name, capital, flag or currency, by continent or

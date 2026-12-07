@@ -32,6 +32,9 @@ class MapItem : public QQuickItem {
     Q_PROPERTY(QString hoveredId READ hoveredId NOTIFY hoveredIdChanged)
     Q_PROPERTY(bool moving READ moving NOTIFY movingChanged)
     Q_PROPERTY(int namesRevision READ namesRevision WRITE setNamesRevision NOTIFY namesRevisionChanged)
+    // "theme" and "map" are flat colours (QML supplies them); "satellite"
+    // drapes NASA's Blue Marble over the sphere and tints places on top.
+    Q_PROPERTY(QString mapStyle READ mapStyle WRITE setMapStyle NOTIFY mapStyleChanged)
 
     Q_PROPERTY(qreal leftInset MEMBER m_leftInset WRITE setLeftInset NOTIFY insetsChanged)
     Q_PROPERTY(qreal rightInset MEMBER m_rightInset WRITE setRightInset NOTIFY insetsChanged)
@@ -48,6 +51,8 @@ class MapItem : public QQuickItem {
     Q_PROPERTY(QColor graticuleColor MEMBER m_graticule WRITE setGraticuleColor NOTIFY styleChanged)
     Q_PROPERTY(QColor rimColor MEMBER m_rim WRITE setRimColor NOTIFY styleChanged)
     Q_PROPERTY(QColor labelColor MEMBER m_labelColor WRITE setLabelColor NOTIFY styleChanged)
+    // An outline round label text, for labels over imagery. Transparent for none.
+    Q_PROPERTY(QColor labelOutlineColor MEMBER m_labelOutline WRITE setLabelOutlineColor NOTIFY styleChanged)
     Q_PROPERTY(QColor accentColor MEMBER m_accent WRITE setAccentColor NOTIFY styleChanged)
     Q_PROPERTY(QColor rightColor MEMBER m_right WRITE setRightColor NOTIFY styleChanged)
     Q_PROPERTY(QColor wrongColor MEMBER m_wrong WRITE setWrongColor NOTIFY styleChanged)
@@ -79,6 +84,9 @@ public:
     QString hoveredId() const;
     bool moving() const { return m_moving; }
     int namesRevision() const { return m_namesRevision; }
+    QString mapStyle() const { return m_satellite ? QStringLiteral("satellite") : m_mapStyle; }
+    void setMapStyle(const QString &style);
+    void setLabelOutlineColor(const QColor &c);
     void setNamesRevision(int revision);
 
     void setLeftInset(qreal v);
@@ -108,6 +116,9 @@ public:
     Q_INVOKABLE QString placeAt(qreal x, qreal y) const;
     // Where a place's label point is on screen, for tests and harnesses.
     Q_INVOKABLE QPointF placePoint(const QString &id) const;
+    // Stops a running view change part way, at progress 0 to 1, so tests and
+    // the screenshot harness can look at the middle of a morph.
+    Q_INVOKABLE void holdTransition(qreal progress);
 
 signals:
     void viewChanged();
@@ -121,6 +132,7 @@ signals:
     void hoveredIdChanged();
     void movingChanged();
     void namesRevisionChanged();
+    void mapStyleChanged();
     void insetsChanged();
     void styleChanged();
     void placeClicked(const QString &id);
@@ -141,10 +153,18 @@ private:
     struct Vertices {
         int count = 0;
         QVector<float> lam, cell;          // radians; cell is the wrap reference
-        QVector<float> eex, eey, mercY;    // flat projections, precomputed by latitude
+        QVector<float> eex, eey, mercY, millY;  // flat projections, precomputed by latitude
         QVector<float> ux, uy, uz;         // unit sphere, for the globe
+        QVector<float> tu, tv;             // where the vertex is on the satellite image
         void build(const float *lonLat, const float *cellLon, int n);
     };
+    // The per-vertex values never change and are the same for every map, so
+    // the main map and the small previews in Settings share one copy.
+    struct Shared {
+        Vertices fill, lines, ocean, grid;
+        QVector<quint32> oceanTriangles, gridSegments;
+    };
+    static const Shared *shared(const GeoData *geo);
     // A camera position before the user's zoom and pan are applied.
     struct Camera {
         Projection base;
@@ -152,7 +172,17 @@ private:
         QPointF pan;      // flat maps: screen offset; globes: unused
     };
 
+    // The rectangular world map in camera terms: zoom, and the raw Miller
+    // coordinates under the middle of the view.
+    struct View {
+        double zoom = 1, x = 0, y = 0;
+    };
+
     QRectF contentRect() const;
+    QPointF anchor(const Camera &c) const;
+    View millerView(const Camera &c) const;
+    Camera fromMillerView(const Camera &like, const View &v) const;
+    Projection waypoint(const Projection &miller) const;
     Projection resolve(const Camera &c) const;
     Camera fittedCamera(bool globe, const QString &region) const;
     void animateTo(const Camera &target, int duration = 520);
@@ -171,9 +201,7 @@ private:
     void updateTinyPlaces();
 
     const GeoData *m_geo = nullptr;
-    Vertices m_fill, m_lines, m_ocean_, m_grid;
-    QVector<quint32> m_oceanTriangles;
-    QVector<quint32> m_gridSegments;
+    const Shared *m_shared = nullptr;
 
     bool m_globe = false;
     QString m_region = QStringLiteral("world");
@@ -184,6 +212,9 @@ private:
     QVector<bool> m_scope, m_found;
     int m_selected = -1, m_reveal = -1, m_hovered = -1, m_wrongFlash = -1;
     int m_namesRevision = 0;
+    QString m_mapStyle = QStringLiteral("theme");
+    bool m_satellite = false;
+    QColor m_labelOutline = Qt::transparent;
     qreal m_leftInset = 0, m_rightInset = 0, m_topInset = 0, m_bottomInset = 0, m_focusRightInset = 0;
 
     QList<QColor> m_palette;
@@ -212,6 +243,7 @@ private:
     QVector<int> m_tiny;                    // places drawn as dots
     Projection m_current;                   // resolved camera of the last frame
     bool m_mixed = false;                   // last frame blended two projections
+    float m_cullBelow = -2;                 // depth below which globe triangles are dropped
 
     std::vector<std::unique_ptr<QTextLayout>> m_layouts;
     QVector<QSizeF> m_labelSize;

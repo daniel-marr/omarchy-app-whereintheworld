@@ -177,38 +177,77 @@ Rectangle {
                 ColumnLayout {
                     spacing: theme.space * 3
                     Layout.fillWidth: true
-                    SectionLabel { text: qsTr("Appearance") }
-                    AppText { text: qsTr("Follows your Omarchy theme"); font.pixelSize: theme.fontTitle; font.weight: Font.DemiBold }
+                    SectionLabel { text: qsTr("Map style") }
                     AppText {
                         Layout.fillWidth: true
-                        text: qsTr("Colours, font, text size, corner rounding and language all come from Omarchy, and change the moment you switch. There is nothing to set here.")
+                        text: qsTr("The window always follows your Omarchy theme, font, rounding and language. Pick how the map itself is drawn.")
                         color: theme.muted
                         wrapMode: Text.WordWrap
                         elide: Text.ElideNone
                         lineHeight: 1.3
                     }
-                    RowLayout {
-                        spacing: theme.space * 1.5
+                    GridLayout {
+                        Layout.fillWidth: true
+                        columns: 3
+                        columnSpacing: theme.space * 3
                         Repeater {
-                            model: theme.mapPalette
-                            delegate: Rectangle {
-                                required property color modelData
-                                width: theme.fontBody * 2.2
-                                height: width
-                                radius: theme.radiusSmall
-                                color: modelData
+                            model: [
+                                { key: "theme", name: qsTr("Theme"), detail: qsTr("Follows Omarchy") },
+                                { key: "map", name: qsTr("Map"), detail: qsTr("Atlas colours") },
+                                { key: "satellite", name: qsTr("Satellite"), detail: qsTr("NASA Blue Marble") }
+                            ]
+                            delegate: ColumnLayout {
+                                id: card
+                                required property var modelData
+                                readonly property bool selected: settings.mapStyle === modelData.key
+                                Layout.fillWidth: true
+                                Layout.preferredWidth: 1
+                                spacing: theme.space * 1.5
+
+                                Rectangle {
+                                    Layout.fillWidth: true
+                                    Layout.preferredHeight: Math.round(width * 0.56)
+                                    radius: theme.radius
+                                    color: theme.ocean
+                                    clip: true
+                                    border.width: card.selected ? 2 : 1
+                                    border.color: card.selected ? theme.accent : theme.divider
+
+                                    // A live preview, so Theme shows the theme in use now.
+                                    Loader {
+                                        anchors.fill: parent
+                                        anchors.margins: parent.border.width
+                                        active: settings.mapStyle !== undefined && card.modelData.key !== "satellite" && screen.visible
+                                        sourceComponent: Component {
+                                            StyledMap {
+                                                look: card.modelData.key
+                                                labels: false
+                                                enabled: false
+                                            }
+                                        }
+                                    }
+                                    Image {
+                                        visible: card.modelData.key === "satellite"
+                                        anchors.fill: parent
+                                        anchors.margins: parent.border.width
+                                        source: visible ? "qrc:/imagery/earth.jpg" : ""
+                                        sourceSize.width: 640
+                                        fillMode: Image.PreserveAspectCrop
+                                        asynchronous: true
+                                    }
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: settings.mapStyle = card.modelData.key
+                                    }
+                                    Accessible.role: Accessible.RadioButton
+                                    Accessible.name: card.modelData.name
+                                    Accessible.checked: card.selected
+                                }
+                                AppText { text: card.modelData.name; font.weight: card.selected ? Font.DemiBold : Font.Normal }
+                                AppText { text: card.modelData.detail; color: theme.muted; font.pixelSize: theme.fontSmall }
                             }
                         }
-                        Rectangle { width: theme.fontBody * 2.2; height: width; radius: theme.radiusSmall; color: theme.right }
-                        Rectangle { width: theme.fontBody * 2.2; height: width; radius: theme.radiusSmall; color: theme.wrong }
-                        Rectangle { width: theme.fontBody * 2.2; height: width; radius: theme.radiusSmall; color: theme.accent }
-                    }
-                    AppText {
-                        text: qsTr("Map colours, right, wrong and accent in this theme. Font: %1.").arg(theme.fontFamily)
-                        color: theme.muted
-                        font.pixelSize: theme.fontSmall
-                        Layout.fillWidth: true
-                        wrapMode: Text.WordWrap
                     }
                 }
 

@@ -1,6 +1,7 @@
 #include <QDir>
 #include <QDirIterator>
 #include <QFile>
+#include <QImage>
 #include <QRegularExpression>
 #include <QSignalSpy>
 #include <QTemporaryDir>
@@ -11,6 +12,7 @@
 #include "localplayers.h"
 #include "projection.h"
 #include "quizsession.h"
+#include "settings.h"
 #include "store.h"
 #include "theme.h"
 #include "translator.h"
@@ -130,6 +132,7 @@ private slots:
         QTest::addColumn<double>("phi");
         QTest::newRow("Equal Earth") << int(Projection::EqualEarth) << 0.0 << 0.0;
         QTest::newRow("Mercator") << int(Projection::Mercator) << 0.0 << 0.0;
+        QTest::newRow("Miller, turned") << int(Projection::Miller) << 46.0 << 0.0;
         QTest::newRow("Mercator, Pacific") << int(Projection::Mercator) << -170.0 << 0.0;
         QTest::newRow("Globe") << int(Projection::Orthographic) << -20.0 << -40.0;
     }
@@ -376,6 +379,17 @@ private slots:
             QVERIFY(file.open(QIODevice::ReadOnly));
             QVERIFY2(!file.readAll().contains("#include \"localplayers.h\""), qPrintable(name));
         }
+    }
+
+    void mapStyleSetting() {
+        QTemporaryDir dir;
+        Settings settings(dir.filePath("config.ini"));
+        QCOMPARE(settings.mapStyle(), QString("theme"));
+        settings.setMapStyle("satellite");
+        QCOMPARE(Settings(dir.filePath("config.ini")).mapStyle(), QString("satellite"));
+        settings.setMapStyle("sepia");   // unknown styles fall back to the theme
+        QCOMPARE(settings.mapStyle(), QString("theme"));
+        QVERIFY(!QImage(":/imagery/earth.jpg").isNull());
     }
 
     // --- Theme ----------------------------------------------------------------------

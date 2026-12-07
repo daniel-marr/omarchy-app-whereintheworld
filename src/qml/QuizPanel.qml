@@ -6,6 +6,7 @@ import "icons.js" as Icons
 // when Soft allows one, and three counters.
 SurfacePanel {
     id: panel
+    clip: true
     property var quiz
     signal quit()
 

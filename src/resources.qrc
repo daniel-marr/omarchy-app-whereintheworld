@@ -26,6 +26,7 @@
         <file>qml/SettingsScreen.qml</file>
         <file>qml/ShortcutOverlay.qml</file>
         <file>qml/SoundToggle.qml</file>
+        <file>qml/StyledMap.qml</file>
         <file>qml/SurfacePanel.qml</file>
         <file>qml/TopBar.qml</file>
         <file>qml/TrendChart.qml</file>
