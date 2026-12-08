@@ -513,11 +513,13 @@ Where phase 1 differs from the draft above, and why.
 - **Oceans and seas** keep only their outer rings (the Atlantic had a hole
   where the Sargasso Sea was) and have no outlines, so the split Pacific and
   Atlantic read as one ocean each.
-- **Map styles.** Settings offers three, with live previews: Theme (every
-  map colour from Omarchy), Map (a fixed atlas palette: light blue sea, soft
+- **Map styles.** Settings offers three, with live previews: Map (the
+  default; a fixed atlas palette: light blue sea, soft
   yellow, orange, lavender, pink, sand and periwinkle countries, dark grey
-  borders, no green or red fills) and Satellite (NASA Blue Marble, July 2004,
-  5400 × 2700, bundled, 2.2 MB). Satellite drapes the image over the 2° ocean
+  borders, no green or red fills), Satellite (NASA Blue Marble, July 2004,
+  5400 × 2700, bundled, 2.2 MB) and Theme (every map colour from
+  Omarchy). Fresh installs default to Map, Soft help, opening in Map, and
+  keep-found, names and sounds all on. Satellite drapes the image over the 2° ocean
   sphere with Qt's built-in texture material, decodes it only while showing,
   and draws states as translucent tints: dimmed outside the region, green for
   found, red for wrong, accent for selected. Labels over imagery get an

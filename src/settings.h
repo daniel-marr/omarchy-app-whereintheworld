@@ -15,8 +15,8 @@ class Settings : public QObject {
     Q_PROPERTY(QString region READ region WRITE setRegion NOTIFY changed)
     Q_PROPERTY(QString prompt READ prompt WRITE setPrompt NOTIFY changed)
     Q_PROPERTY(QString player READ player WRITE setPlayer NOTIFY changed)
-    // How the map is drawn: "theme" (Omarchy's colours), "map" (atlas
-    // colours) or "satellite". The rest of the window always follows Omarchy.
+    // How the map is drawn: "map" (atlas colours, the default), "satellite"
+    // or "theme" (Omarchy's colours). The rest of the window always follows Omarchy.
     Q_PROPERTY(QString mapStyle READ mapStyle WRITE setMapStyle NOTIFY changed)
 
 public:
@@ -31,8 +31,8 @@ public:
     QString prompt() const { return value("prompt", "country").toString(); }
     QString player() const { return value("player", QString()).toString(); }
     QString mapStyle() const {
-        const QString s = value("mapStyle", "theme").toString();
-        return s == "map" || s == "satellite" ? s : QStringLiteral("theme");
+        const QString s = value("mapStyle", "map").toString();
+        return s == "theme" || s == "satellite" ? s : QStringLiteral("map");
     }
 
     void setSound(bool v) { set("sound", v); }

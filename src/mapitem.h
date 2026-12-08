@@ -213,7 +213,7 @@ private:
     QVector<bool> m_scope, m_found;
     int m_selected = -1, m_reveal = -1, m_hovered = -1, m_wrongFlash = -1;
     int m_namesRevision = 0;
-    QString m_mapStyle = QStringLiteral("theme");
+    QString m_mapStyle = QStringLiteral("map");
     bool m_satellite = false;
     QColor m_labelOutline = Qt::transparent;
     qreal m_leftInset = 0, m_rightInset = 0, m_topInset = 0, m_bottomInset = 0, m_focusRightInset = 0;

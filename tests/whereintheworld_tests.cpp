@@ -384,11 +384,19 @@ private slots:
     void mapStyleSetting() {
         QTemporaryDir dir;
         Settings settings(dir.filePath("config.ini"));
+        // Defaults match a fresh install: Map style, Soft help, open in Map, all toggles on.
+        QCOMPARE(settings.mapStyle(), QString("map"));
+        QVERIFY(!settings.hard());
+        QCOMPARE(settings.view(), QString("map"));
+        QVERIFY(settings.sticky());
+        QVERIFY(settings.labels());
+        QVERIFY(settings.sound());
+        settings.setMapStyle("theme");
         QCOMPARE(settings.mapStyle(), QString("theme"));
         settings.setMapStyle("satellite");
         QCOMPARE(Settings(dir.filePath("config.ini")).mapStyle(), QString("satellite"));
-        settings.setMapStyle("sepia");   // unknown styles fall back to the theme
-        QCOMPARE(settings.mapStyle(), QString("theme"));
+        settings.setMapStyle("sepia");   // unknown styles fall back to Map
+        QCOMPARE(settings.mapStyle(), QString("map"));
         QVERIFY(!QImage(":/imagery/earth.jpg").isNull());
     }
 
