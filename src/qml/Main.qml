@@ -44,10 +44,17 @@ ApplicationWindow {
         setup.visible = false
         page = "quiz"
     }
+    // A closed sheet keeps the keyboard unless it is taken back, which would
+    // leave the shortcuts dead and let Enter act on a sheet no one can see.
+    function takeFocusBack() {
+        content.forceActiveFocus()
+    }
     function openSetup(region) {
         if (page === "quiz")
             return
-        setup.open(region)
+        // A new quiz starts on the region last picked in Explore, unless a
+        // country card asked for its own.
+        setup.open(region || exploreRegion)
     }
     function toggleView() {
         if (page === "quiz")
@@ -349,6 +356,7 @@ ApplicationWindow {
 
         QuizSetupSheet {
             id: setup
+            onVisibleChanged: if (!visible) win.takeFocusBack()
             anchors.fill: parent
             z: 20
             onStart: config => win.startQuiz(config)
@@ -358,6 +366,7 @@ ApplicationWindow {
 
         ShortcutOverlay {
             id: help
+            onVisibleChanged: if (!visible) win.takeFocusBack()
             anchors.fill: parent
             visible: false
             z: 30
@@ -366,6 +375,7 @@ ApplicationWindow {
 
         ConfirmSheet {
             id: confirm
+            onVisibleChanged: if (!visible) win.takeFocusBack()
             anchors.fill: parent
             z: 40
             visible: win.confirming !== ""
@@ -389,6 +399,7 @@ ApplicationWindow {
 
         NamePrompt {
             id: namePrompt
+            onVisibleChanged: if (!visible) win.takeFocusBack()
             anchors.fill: parent
             z: 50
             firstRun: win.needsPlayer

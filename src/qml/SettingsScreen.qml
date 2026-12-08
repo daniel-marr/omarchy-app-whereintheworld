@@ -180,7 +180,7 @@ Rectangle {
                     SectionLabel { text: qsTr("Map style") }
                     AppText {
                         Layout.fillWidth: true
-                        text: qsTr("The window always follows your Omarchy theme, font, rounding and language. Pick how the map itself is drawn.")
+                        text: qsTr("Change the style of the map and globe views.")
                         color: theme.muted
                         wrapMode: Text.WordWrap
                         elide: Text.ElideNone
@@ -192,9 +192,9 @@ Rectangle {
                         columnSpacing: theme.space * 3
                         Repeater {
                             model: [
-                                { key: "theme", name: qsTr("Theme"), detail: qsTr("Follows Omarchy") },
                                 { key: "map", name: qsTr("Map"), detail: qsTr("Atlas colours") },
-                                { key: "satellite", name: qsTr("Satellite"), detail: qsTr("NASA Blue Marble") }
+                                { key: "satellite", name: qsTr("Satellite"), detail: qsTr("NASA Blue Marble") },
+                                { key: "theme", name: qsTr("Theme"), detail: qsTr("Follows Omarchy") }
                             ]
                             delegate: ColumnLayout {
                                 id: card
@@ -292,11 +292,31 @@ Rectangle {
                     AppText { text: qsTr("Where in the World %1").arg(app.version) }
                     AppText {
                         Layout.fillWidth: true
-                        text: qsTr("Map data from Natural Earth. Country facts from mledoze/countries (ODbL). Flags from flag-icons (MIT).")
+                        text: qsTr("Map data from Natural Earth. Country facts from mledoze/countries (ODbL). Flags from flag-icons (MIT). Satellite imagery from NASA Blue Marble.")
                         color: theme.muted
                         font.pixelSize: theme.fontSmall
                         wrapMode: Text.WordWrap
                         elide: Text.ElideNone
+                    }
+                    Row {
+                        spacing: theme.space * 1.5
+                        Layout.topMargin: theme.space * 2
+                        AppText { text: qsTr("Made with"); color: theme.muted }
+                        AppText { text: "\u2665"; color: "#e5484d"; Accessible.name: qsTr("love") }
+                        AppText {
+                            text: "think3.co"
+                            color: theme.accent
+                            font.underline: linkMouse.containsMouse
+                            Accessible.role: Accessible.Link
+                            Accessible.name: "think3.co"
+                            MouseArea {
+                                id: linkMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: Qt.openUrlExternally("https://think3.co")
+                            }
+                        }
                     }
                 }
             }
