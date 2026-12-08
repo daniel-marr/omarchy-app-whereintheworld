@@ -1296,10 +1296,13 @@ QSGNode *MapItem::updatePaintNode(QSGNode *old, UpdatePaintNodeData *) {
         lines(gridNode, m_shared->grid, m_gridXY, m_gridDepth, m_shared->gridSegments, 0, m_shared->gridSegments.size() / 2);
         lines(borderNode, m_shared->lines, m_lineXY, m_lineDepth, m_geo->segments, 0, m_geo->waterSegmentStart);
 
-        // Rim of the globe.
+        // Rim of the globe, from this frame's camera, so it stays on the edge
+        // of the disc while the globe turns and zooms. While the globe is
+        // folding to or from the flat map its edge isn't a circle yet, so
+        // there is no rim.
         QSGGeometry *rg = rimNode->geometry();
-        const Projection globe = to.isGlobe() ? to : resolve(m_from);
-        const bool showRim = globe.isGlobe() && (!m_mixed || (to.isGlobe() ? m_t > 0.85 : m_t < 0.15));
+        const Projection globe = m_current;
+        const bool showRim = globe.isGlobe() && !m_mixed;
         const int steps = showRim ? 180 : 0;
         rg->allocate(steps, steps * 2);
         auto *rv = rg->vertexDataAsPoint2D();
