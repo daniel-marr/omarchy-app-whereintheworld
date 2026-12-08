@@ -528,7 +528,9 @@ Where phase 1 differs from the draft above, and why.
   always falls between the 2° cells the map is cut into. Switching to the globe
   folds the rectangle into the Equal Earth oval (the first 45% of the
   animation), then closes the oval into the globe; switching back reverses it.
-  Oceans and seas use the same rectangle. Continents stay Mercator.
+  Oceans and seas and every continent use the same rectangle: a continent
+  is the rectangle zoomed to it, so quizzes scroll endlessly too and can zoom
+  out to the whole world.
 - **Focus.** Pressing the map takes the keyboard back from a text field, and
   Esc leaves a text field before doing anything else.
 - **The globe** turns with two angles, so north is always up; there is no

@@ -22,10 +22,10 @@ constexpr double kRad = kPi / 180.0;
 const GeoData *s_geo = nullptr;
 
 // Where each region is framed on the flat map, and where the globe turns to
-// show it. Continents use Mercator, which keeps shapes familiar at that
-// scale. The world is a Miller map filling the view edge to edge, like a
-// wall map, and scrolls sideways without end. Oceania is centred on 170°E
-// so the Pacific islands are not split by the seam.
+// show it. Every flat view is the same endless Miller rectangle, like a wall
+// map: the world fills the view edge to edge, a continent is that rectangle
+// zoomed to it, and all of them scroll sideways without end. Oceania starts
+// centred on 170°E so the Pacific islands are together.
 struct Frame {
     const char *key;
     Projection::Kind kind;
@@ -35,12 +35,12 @@ struct Frame {
 };
 const Frame kFrames[] = {
     {"world", Projection::Miller, 0, -180, -58, 180, 84, 10, 20, 1.0},
-    {"africa", Projection::Mercator, 0, -26, -36, 60, 38, 18, 2, 1.55},
-    {"asia", Projection::Mercator, 0, 25, -11, 148, 60, 95, 30, 1.35},
-    {"europe", Projection::Mercator, 0, -25, 34, 45, 71, 15, 52, 2.3},
-    {"north-america", Projection::Mercator, 0, -168, 6, -12, 78, -95, 42, 1.4},
-    {"south-america", Projection::Mercator, 0, -84, -56, -32, 14, -60, -18, 1.6},
-    {"oceania", Projection::Mercator, -170, 110, -48, 230, 20, 160, -15, 1.3},
+    {"africa", Projection::Miller, 0, -26, -36, 60, 38, 18, 2, 1.55},
+    {"asia", Projection::Miller, 0, 25, -11, 148, 60, 95, 30, 1.35},
+    {"europe", Projection::Miller, 0, -25, 34, 45, 71, 15, 52, 2.3},
+    {"north-america", Projection::Miller, 0, -168, 6, -12, 78, -95, 42, 1.4},
+    {"south-america", Projection::Miller, 0, -84, -56, -32, 14, -60, -18, 1.6},
+    {"oceania", Projection::Miller, -170, 110, -48, 230, 20, 160, -15, 1.3},
     {"water", Projection::Miller, 0, -180, -78, 180, 85, -20, 5, 1.0},
 };
 
@@ -310,7 +310,7 @@ void MapItem::setView(const QString &view) {
     } else if (!globe && m_t >= 1 && m_to.base.isGlobe() && target.base.kind == Projection::Miller) {
         // And unroll the map with the globe's longitude in the middle.
         View v = millerView(target);
-        v.x = std::remainder(-m_to.base.lambda * kRad, 2 * kPi);
+        v.lon = std::remainder(-m_to.base.lambda * kRad, 2 * kPi);
         target = fromMillerView(target, v);
     }
     m_globe = globe;
@@ -510,11 +510,17 @@ MapItem::Camera MapItem::fittedCamera(bool globe, const QString &region) const {
         c.base.tx = rect.center().x();
         c.base.ty = rect.center().y();
         c.zoom = f.globeZoom;
+    } else if (f.kind == Projection::Miller && f.east - f.west < 360) {
+        // A continent: its box fits the space beside the panels.
+        c.base.kind = Projection::Miller;
+        c.base.lambda = f.lambda;
+        c.base.phi = 0;
+        c.base.fit(rect, Projection::boxOutline(f.west, f.south, f.east, f.north));
     } else if (f.kind == Projection::Miller) {
-        // Edge to edge: the frame's latitudes fill the height or 356° of
-        // longitude fill the width, whichever is bigger, and the rest is
-        // cropped. Slightly under 360° keeps the edges covered while the map
-        // scrolls round.
+        // The world, edge to edge: the frame's latitudes fill the height or
+        // 356° of longitude fill the width, whichever is bigger, and the rest
+        // is cropped. Slightly under 360° keeps the edges covered while the
+        // map scrolls round.
         const QRectF full = boundingRect();
         const double yS = Projection::millerY(f.south * kRad), yN = Projection::millerY(f.north * kRad);
         c.base.kind = Projection::Miller;
@@ -540,15 +546,16 @@ MapItem::View MapItem::millerView(const Camera &c) const {
     const QPointF a = anchor(c);
     const double k = c.base.k * c.zoom;
     const double h = c.pan.x() + c.zoom * (c.base.tx - a.x()), v = c.pan.y() + c.zoom * (c.base.ty - a.y());
-    return {c.zoom, -h / k, v / k};
+    return {k, std::remainder(-h / k - c.base.lambda * kRad, 2 * kPi), v / k};
 }
 
 MapItem::Camera MapItem::fromMillerView(const Camera &like, const View &v) const {
     Camera c = like;
-    c.zoom = v.zoom;
+    c.zoom = v.k / c.base.k;
     const QPointF a = anchor(c);
-    const double k = c.base.k * c.zoom;
-    c.pan = QPointF(-v.x * k - c.zoom * (c.base.tx - a.x()), v.y * k - c.zoom * (c.base.ty - a.y()));
+    const double k = v.k;
+    const double x = std::remainder(v.lon + c.base.lambda * kRad, 2 * kPi);
+    c.pan = QPointF(-x * k - c.zoom * (c.base.tx - a.x()), v.y * k - c.zoom * (c.base.ty - a.y()));
     return c;
 }
 
@@ -598,13 +605,15 @@ void MapItem::clampFlat(Camera &c) const {
     if (c.base.isGlobe())
         return;
     if (c.base.kind == Projection::Miller) {
-        // Endless sideways; up and down only as far as the poles.
-        c.zoom = std::clamp(c.zoom, 1.0, 40.0);
+        // Endless sideways; up and down only as far as the poles. A region
+        // can be zoomed out until the whole world spans the view, never so
+        // far that the sides show.
         View v = millerView(c);
-        const double half = boundingRect().height() / 2 / (c.base.k * c.zoom);
+        const double fillWorld = boundingRect().width() / (2 * kPi * 356 / 360);
+        v.k = std::clamp(v.k, std::min(c.base.k, fillWorld), c.base.k * 40);
+        const double half = boundingRect().height() / 2 / v.k;
         const double top = Projection::millerY(kPi / 2);
         v.y = half >= top ? 0 : std::clamp(v.y, -top + half, top - half);
-        v.x = std::remainder(v.x, 2 * kPi);
         c = fromMillerView(c, v);
         return;
     }
@@ -693,13 +702,13 @@ void MapItem::focusPlace(const QString &id) {
     const double spanLat = std::max(1.0, p.bbox.height());
     if (c.base.kind == Projection::Miller) {
         const QRectF full = boundingRect();
-        const double lat = p.label.y() * kRad, k = c.base.k;
-        const double w = std::max(4.0, spanLon * kRad * k);
-        const double h = std::max(4.0, (Projection::millerY(std::min(1.5, lat + spanLat * kRad / 2))
-                                        - Projection::millerY(std::max(-1.5, lat - spanLat * kRad / 2))) * k);
+        const double lat = p.label.y() * kRad;
+        const double w = spanLon * kRad;
+        const double h = Projection::millerY(std::min(1.5, lat + spanLat * kRad / 2))
+                       - Projection::millerY(std::max(-1.5, lat - spanLat * kRad / 2));
         View v;
-        v.zoom = std::clamp(std::min(full.width() * 0.4 / w, full.height() * 0.4 / h), 1.0, 12.0);
-        v.x = p.label.x() * kRad + (m_focusRightInset / 2) / (k * v.zoom);
+        v.k = std::clamp(std::min(full.width() * 0.4 / w, full.height() * 0.4 / h), c.base.k, c.base.k * 12);
+        v.lon = p.label.x() * kRad + (m_focusRightInset / 2) / v.k;
         v.y = Projection::millerY(lat);
         c = fromMillerView(c, v);
         clampFlat(c);
@@ -892,7 +901,10 @@ void MapItem::wheelEvent(QWheelEvent *event) {
         c.zoom = std::clamp(c.zoom * factor, 0.7, 14.0);
     } else {
         const double before = c.zoom;
-        c.zoom = std::clamp(c.zoom * factor, 0.8, 40.0);
+        // The rectangular map can zoom out until the world spans the view.
+        const double least = c.base.kind == Projection::Miller
+            ? std::min(1.0, boundingRect().width() / (2 * kPi * 356 / 360) / c.base.k) : 0.8;
+        c.zoom = std::clamp(c.zoom * factor, least, 40.0);
         const double f = c.zoom / before;
         const QPointF p = event->position() - anchor(c);
         c.pan = p * (1 - f) + c.pan * f;
@@ -1052,11 +1064,12 @@ void MapItem::updatePositions() {
     if (m_t >= 1) {
         m_current = to;
     } else if (m_from.base.kind == Projection::Miller && m_to.base.kind == Projection::Miller) {
-        // Pan and zoom the rectangular map, the short way round the world.
+        // Pan and zoom the rectangular map, the short way round the world,
+        // whether it is a zoom, a scroll or a move to another region.
         const View va = millerView(m_from), vb = millerView(m_to);
         View v;
-        v.zoom = va.zoom * std::pow(vb.zoom / va.zoom, m_t);
-        v.x = va.x + std::remainder(vb.x - va.x, 2 * kPi) * m_t;
+        v.k = va.k * std::pow(vb.k / va.k, m_t);
+        v.lon = va.lon + std::remainder(vb.lon - va.lon, 2 * kPi) * m_t;
         v.y = va.y + (vb.y - va.y) * m_t;
         m_current = resolve(fromMillerView(m_to, v));
     } else {

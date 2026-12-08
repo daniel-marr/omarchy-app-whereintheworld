@@ -172,10 +172,11 @@ private:
         QPointF pan;      // flat maps: screen offset; globes: unused
     };
 
-    // The rectangular world map in camera terms: zoom, and the raw Miller
-    // coordinates under the middle of the view.
+    // The rectangular map in camera terms, independent of the region it was
+    // framed for: its scale, and the longitude (radians) and raw Miller y
+    // under the middle of the view.
     struct View {
-        double zoom = 1, x = 0, y = 0;
+        double k = 1, lon = 0, y = 0;
     };
 
     QRectF contentRect() const;
