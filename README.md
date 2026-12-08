@@ -1,6 +1,6 @@
 # Where in the World
 
-![A Europe quiz: fifteen countries found in green, a wrong guess in red, and a hint in the panel](docs/quiz.png)
+![A Europe quiz in the Map style: eighteen countries found in green, a wrong guess on Poland in red, and a hint in the panel](docs/quiz.png)
 
 Learn the world's countries, capitals, flags, currencies, oceans and seas, on a
 flat map or a spinning globe. A native Omarchy app: one window, driven from the
@@ -30,8 +30,23 @@ Quizzes ask about the 197 countries most geography quizzes use: the 193 UN
 members plus Vatican City, Palestine, Kosovo and Taiwan. Territories such as
 Greenland and Puerto Rico are on the map and in Explore, but never asked.
 
-| ![The world map with country names](docs/map.png) | ![The globe turned to South-East Asia with Indonesia selected](docs/globe.png) |
+## Screenshots
+
+Each one uses a different Omarchy theme. The map style is set in Settings; the
+rest of the window always follows the theme.
+
+| | |
 |---|---|
+| ![The world map in the Map style, with Japan's card open](docs/map.png) | ![The Satellite globe turned to South America, with Brazil selected](docs/globe.jpg) |
+| **Explore, Map style.** The full-bleed world map with names and a country card. Tokyo Night. | **Explore, Satellite style.** NASA's Blue Marble on the globe. Tokyo Night. |
+| ![Africa in the Theme style under Catppuccin Latte, with Kenya selected](docs/theme-latte.png) | ![A capitals quiz on the globe in the Theme style under Everforest](docs/capitals-globe.png) |
+| **Explore, Theme style.** Africa in a light theme's own colours. Catppuccin Latte. | **Capitals quiz on the globe, Theme style.** Found in green, a wrong click in red. Everforest. |
+| ![A currency quiz over South America in the Satellite style under Rose Pine](docs/currency-satellite.jpg) | ![A world flags quiz in the Theme style under Kanagawa](docs/flags.png) |
+| **Currency quiz, Satellite style.** Pick from four. Rose Pine. | **Flags quiz across the world, Theme style.** Kanagawa. |
+| ![Oceans and seas in the Theme style under Nord, with the Mediterranean selected](docs/seas.png) | ![The results screen after a Europe quiz](docs/results.png) |
+| **Oceans and seas, Theme style.** Nord. | **Results.** First-try score, misses to practise, and the trend. Tokyo Night. |
+
+![Settings, with the Map, Satellite and Theme styles](docs/settings.png)
 
 ## Install
 
