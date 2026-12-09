@@ -100,6 +100,10 @@ private slots:
         QTest::newRow("Maseru, inside South Africa") << 27.48 << -29.31 << false << "LSO";
         QTest::newRow("Chukotka, past 180°") << 178.0 << 66.0 << false << "RUS";
         QTest::newRow("Kosovo") << 21.0 << 42.6 << false << "UNK";
+        QTest::newRow("French Guiana, not France") << -53.0 << 4.0 << false << "GUF";
+        QTest::newRow("Réunion, not France") << 55.54 << -21.12 << false << "REU";
+        QTest::newRow("Svalbard, not Norway") << 17.0 << 78.5 << false << "SJM";
+        QTest::newRow("Bonaire, not the Netherlands") << -68.25 << 12.16 << false << "BES";
         QTest::newRow("Mid-Atlantic") << -40.0 << 30.0 << true << "water:atlantic-ocean";
         QTest::newRow("Mid-Pacific, west of 180°") << 175.0 << 10.0 << true << "water:pacific-ocean";
         QTest::newRow("Ocean on the land layer") << -40.0 << 30.0 << false << "";

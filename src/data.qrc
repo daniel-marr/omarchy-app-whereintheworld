@@ -55,6 +55,7 @@
         <file>flags/bm.svg</file>
         <file>flags/bn.svg</file>
         <file>flags/bo.svg</file>
+        <file>flags/bq.svg</file>
         <file>flags/br.svg</file>
         <file>flags/bs.svg</file>
         <file>flags/bt.svg</file>
@@ -101,12 +102,14 @@
         <file>flags/gb.svg</file>
         <file>flags/gd.svg</file>
         <file>flags/ge.svg</file>
+        <file>flags/gf.svg</file>
         <file>flags/gg.svg</file>
         <file>flags/gh.svg</file>
         <file>flags/gi.svg</file>
         <file>flags/gl.svg</file>
         <file>flags/gm.svg</file>
         <file>flags/gn.svg</file>
+        <file>flags/gp.svg</file>
         <file>flags/gq.svg</file>
         <file>flags/gr.svg</file>
         <file>flags/gs.svg</file>
@@ -169,6 +172,7 @@
         <file>flags/mn.svg</file>
         <file>flags/mo.svg</file>
         <file>flags/mp.svg</file>
+        <file>flags/mq.svg</file>
         <file>flags/mr.svg</file>
         <file>flags/ms.svg</file>
         <file>flags/mt.svg</file>
@@ -206,6 +210,7 @@
         <file>flags/pw.svg</file>
         <file>flags/py.svg</file>
         <file>flags/qa.svg</file>
+        <file>flags/re.svg</file>
         <file>flags/ro.svg</file>
         <file>flags/rs.svg</file>
         <file>flags/ru.svg</file>
@@ -218,6 +223,7 @@
         <file>flags/sg.svg</file>
         <file>flags/sh.svg</file>
         <file>flags/si.svg</file>
+        <file>flags/sj.svg</file>
         <file>flags/sk.svg</file>
         <file>flags/sl.svg</file>
         <file>flags/sm.svg</file>
@@ -261,6 +267,7 @@
         <file>flags/ws.svg</file>
         <file>flags/xk.svg</file>
         <file>flags/ye.svg</file>
+        <file>flags/yt.svg</file>
         <file>flags/za.svg</file>
         <file>flags/zm.svg</file>
         <file>flags/zw.svg</file>

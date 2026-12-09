@@ -272,6 +272,54 @@ for (const f of f50) {
   if (c) (shapesByCca3.get(c.cca3) ?? shapesByCca3.set(c.cca3, []).get(c.cca3)).push(f)
   else otherLand.push(f)
 }
+// Natural Earth draws some overseas territories as part of their country:
+// French Guiana, Guadeloupe, Martinique, Réunion and Mayotte as France,
+// Svalbard and Jan Mayen as Norway, and Bonaire, Saba and Sint Eustatius as
+// the Netherlands. Clicking French Guiana must not say France, so each
+// island or landmass inside one of these boxes becomes its own territory.
+const TERRITORY_BOXES = {
+  FRA: [
+    ['GUF', [-55, 1.5, -51, 6.5]],
+    ['GLP', [-62, 15.7, -60.9, 16.6]],
+    ['MTQ', [-61.3, 14.3, -60.7, 15]],
+    ['REU', [55, -21.5, 56, -20.8]],
+    ['MYT', [44.9, -13.1, 45.4, -12.5]],
+  ],
+  NOR: [
+    ['SJM', [-10, 70.5, -7, 71.5]],
+    ['SJM', [10, 74, 35, 81]],
+  ],
+  NLD: [
+    ['BES', [-68.5, 11.9, -68.1, 12.4]],
+    ['BES', [-63.4, 17.4, -62.8, 17.8]],
+  ],
+}
+for (const [parent, boxes] of Object.entries(TERRITORY_BOXES)) {
+  const inBox = (poly, [x0, y0, x1, y1]) => {
+    const [a, b, c, d] = ringBounds(poly[0])
+    return a >= x0 && b >= y0 && c <= x1 && d <= y1
+  }
+  const kept = []
+  const split = new Map()
+  for (const f of shapesByCca3.get(parent)) {
+    const stay = []
+    for (const poly of polygonsOf(f.geometry)) {
+      const hit = boxes.find(([, box]) => inBox(poly, box))
+      if (hit) (split.get(hit[0]) ?? split.set(hit[0], []).get(hit[0])).push(poly)
+      else stay.push(poly)
+    }
+    kept.push({ ...f, geometry: { type: 'MultiPolygon', coordinates: stay } })
+  }
+  for (const cca3 of new Set(boxes.map(([id]) => id))) {
+    if (!split.has(cca3)) throw new Error(`No shape for ${cca3} inside ${parent}`)
+    if (!byCca3.has(cca3)) throw new Error(`No facts for ${cca3}`)
+  }
+  shapesByCca3.set(parent, kept)
+  for (const [cca3, coordinates] of split) {
+    shapesByCca3.set(cca3, [{ type: 'Feature', id: byCca3.get(cca3).ccn3, properties: { name: byCca3.get(cca3).name.common }, geometry: { type: 'MultiPolygon', coordinates } }])
+  }
+  console.log(`  split from ${parent}: ${[...split.keys()].join(', ')}`)
+}
 // Small countries the 50m set leaves out come from the 10m set.
 const supplemented = []
 for (const f of f10) {
