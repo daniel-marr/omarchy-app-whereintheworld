@@ -37,7 +37,11 @@ ColumnLayout {
         }
         AppText {
             text: parent.mode
-            Layout.fillWidth: true
+            // A fixed width keeps the column straight. Two filling columns
+            // would split the spare room by each row's text, so every row
+            // would start Mode somewhere else.
+            Layout.fillWidth: !table.showQuiz
+            Layout.preferredWidth: table.showQuiz ? theme.fontBody * 11 : -1
             color: parent.header ? theme.muted : theme.foreground
             font.pixelSize: parent.header ? theme.fontCaption : theme.fontBody
             font.capitalization: parent.header ? Font.AllUppercase : Font.MixedCase

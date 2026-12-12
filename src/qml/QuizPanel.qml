@@ -67,13 +67,9 @@ SurfacePanel {
                     source: quiz && panel.kind === "currency-pick" ? quiz.promptFlag : ""
                     flagWidth: theme.fontBody * 2.6
                 }
-                AppText {
-                    Layout.fillWidth: true
+                FittedTitle {
                     text: quiz ? quiz.promptText : ""
-                    font.pixelSize: panel.kind === "currency-find" ? theme.fontDisplay : Math.round(theme.fontDisplayLarge * 1.2)
-                    font.weight: Font.Bold
-                    wrapMode: Text.WordWrap
-                    elide: Text.ElideNone
+                    fullSize: panel.kind === "currency-find" ? theme.fontDisplay : Math.round(theme.fontDisplayLarge * 1.2)
                     lineHeight: 1.05
                 }
             }

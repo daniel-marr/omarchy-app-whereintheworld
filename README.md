@@ -27,8 +27,10 @@ you change them.
   trend for every quiz.
 
 Quizzes ask about the 197 countries most geography quizzes use: the 193 UN
-members plus Vatican City, Palestine, Kosovo and Taiwan. Territories such as
-Greenland and Puerto Rico are on the map and in Explore, but never asked.
+members plus Vatican City, Palestine, Kosovo and Taiwan. French Guiana, an
+overseas region of France on South America's mainland, is asked too. Other
+territories such as Greenland and Puerto Rico are on the map and in Explore,
+but never asked.
 
 ## Screenshots
 

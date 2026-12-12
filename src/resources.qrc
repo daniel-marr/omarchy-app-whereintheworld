@@ -5,6 +5,7 @@
         <file>qml/CheckRow.qml</file>
         <file>qml/ConfirmSheet.qml</file>
         <file>qml/CountryCard.qml</file>
+        <file>qml/FittedTitle.qml</file>
         <file>qml/FlagImage.qml</file>
         <file>qml/HintBar.qml</file>
         <file>qml/HistoryScreen.qml</file>

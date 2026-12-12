@@ -67,7 +67,8 @@ private slots:
         for (const auto &p : geo.places())
             if (p.kind == Place::Country && p.quiz)
                 ++quiz;
-        QCOMPARE(quiz, 197);
+        QCOMPARE(quiz, 198);   // 197 states plus French Guiana
+        QVERIFY(geo.place(geo.indexOf("GUF")).quiz);
         QCOMPARE(geo.regionPlaces("water").size(), 27);
         QVERIFY(geo.place(geo.indexOf("RUS")).inRegion("europe"));
         QVERIFY(geo.place(geo.indexOf("RUS")).inRegion("asia"));

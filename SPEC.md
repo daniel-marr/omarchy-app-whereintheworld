@@ -498,8 +498,11 @@ Where phase 1 differs from the draft above, and why.
 - **Name.** The binary, package and app id are `whereintheworld`; the window
   title is "Where in the World". The repo folder keeps its name.
 - **Quiz pool.** Quizzes ask about the 197 sovereign states (193 UN members,
-  Vatican City, Palestine, Kosovo, Taiwan): Africa 54, Asia 49, Europe 46,
-  North America 23, South America 12, Oceania 14. Territories are drawn and
+  Vatican City, Palestine, Kosovo, Taiwan) plus French Guiana, 198 in all:
+  Africa 54, Asia 49, Europe 46, North America 23, South America 13, Oceania
+  14. French Guiana is part of France, but it fills its own stretch of the
+  South American mainland, so a South America quiz without it leaves a gap;
+  its card says "Overseas region of France". Other territories are drawn and
   explorable but never asked; the old app asked about Guernsey and Åland.
 - **Map colours.** Country fills come from the theme's blue, yellow, magenta
   and cyan (and two mixes of them), never its green or red, so a found country

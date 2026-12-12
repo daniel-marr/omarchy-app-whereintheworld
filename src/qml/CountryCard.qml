@@ -32,13 +32,10 @@ SurfacePanel {
             ColumnLayout {
                 spacing: 2
                 Layout.fillWidth: true
-                AppText {
-                    Layout.fillWidth: true
+                Layout.preferredWidth: 1
+                Layout.minimumWidth: 0
+                FittedTitle {
                     text: card.info.name || ""
-                    font.pixelSize: theme.fontDisplay
-                    font.weight: Font.Bold
-                    wrapMode: Text.WordWrap
-                    elide: Text.ElideNone
                 }
                 AppText {
                     Layout.fillWidth: true

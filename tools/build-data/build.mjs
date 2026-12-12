@@ -369,10 +369,12 @@ for (const c of countryPlaces) {
     unMember: !!c.unMember,
     independent: !!c.independent,
     // Quizzes ask about countries: the UN members and the three states most
-    // geography quizzes add (Kosovo, Taiwan, Palestine), 197 in all.
-    // Territories are on the map and in Explore, but never asked.
+    // geography quizzes add (Kosovo, Taiwan, Palestine), 197 in all, plus
+    // French Guiana, a part of France that fills its own stretch of South
+    // America's mainland. Other territories are on the map and in Explore,
+    // but never asked.
     quiz: !!(c.capital?.length) && regions.length > 0 && !regions.includes('antarctica')
-      && (c.independent || c.unMember || ['UNK', 'TWN', 'PSE'].includes(c.cca3)),
+      && (c.independent || c.unMember || ['UNK', 'TWN', 'PSE', 'GUF'].includes(c.cca3)),
     label: [round(label[0]), round(label[1])],
     size: round(totalArea * (180 / Math.PI) ** 2, 3),
   })

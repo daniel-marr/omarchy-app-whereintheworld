@@ -137,6 +137,8 @@ QVariantMap App::place(const QString &id) const {
             status = tr("UN observer state");
         else if (p.id == "UNK" || p.id == "TWN")
             status = tr("Not a UN member state");
+        else if (p.id == "GUF")
+            status = tr("Overseas region of France");
         else if (!p.regions.contains("antarctica"))
             status = tr("Territory");
     }
