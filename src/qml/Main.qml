@@ -360,7 +360,9 @@ Window {
 
         O.ConfirmDialog {
             id: confirm
-            onVisibleChanged: if (!visible) win.takeFocusBack()
+            // Return, Tab and the arrows go to the dialog's handleKey.
+            onVisibleChanged: if (visible) forceActiveFocus(); else win.takeFocusBack()
+            Keys.onPressed: event => event.accepted = handleKey(event)
             anchors.fill: parent
             z: 40
             opened: win.confirming !== ""

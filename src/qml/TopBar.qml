@@ -53,12 +53,19 @@ Rectangle {
         }
 
         O.Tabs {
+            id: tabs
             model: [qsTr("Explore"), qsTr("Quiz"), qsTr("History")]
-            currentIndex: {
-                const i = bar.pages.indexOf(bar.page === "results" ? "quiz" : bar.page)
-                return i
-            }
             onActivated: index => bar.navigate(bar.pages[index])
+
+            // Tabs assigns currentIndex itself on a click, which would break a
+            // plain binding; this one is restored whenever the page changes, so
+            // the Quiz tab can be clicked again after a quiz is quit.
+            Binding {
+                target: tabs
+                property: "currentIndex"
+                value: bar.pages.indexOf(bar.page === "results" ? "quiz" : bar.page)
+                restoreMode: Binding.RestoreNone
+            }
         }
 
         Item { Layout.fillWidth: true }
