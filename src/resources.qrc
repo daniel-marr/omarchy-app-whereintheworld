@@ -1,18 +1,13 @@
 <RCC>
     <qresource prefix="/">
-        <file>qml/ActionButton.qml</file>
         <file>qml/AppText.qml</file>
-        <file>qml/CheckRow.qml</file>
-        <file>qml/ConfirmSheet.qml</file>
         <file>qml/CountryCard.qml</file>
         <file>qml/FittedTitle.qml</file>
         <file>qml/FlagImage.qml</file>
         <file>qml/HintBar.qml</file>
         <file>qml/HistoryScreen.qml</file>
-        <file>qml/IconButton.qml</file>
-        <file>qml/Icon.qml</file>
-        <file>qml/KeyCap.qml</file>
         <file>qml/Main.qml</file>
+        <file>qml/MapPalette.qml</file>
         <file>qml/NamePrompt.qml</file>
         <file>qml/PlayerBadge.qml</file>
         <file>qml/PlayerPicker.qml</file>
@@ -22,17 +17,12 @@
         <file>qml/ResultsScreen.qml</file>
         <file>qml/RunTable.qml</file>
         <file>qml/SearchField.qml</file>
-        <file>qml/SectionLabel.qml</file>
-        <file>qml/SegmentSwitch.qml</file>
         <file>qml/SettingsScreen.qml</file>
         <file>qml/ShortcutOverlay.qml</file>
-        <file>qml/SoundToggle.qml</file>
         <file>qml/StyledMap.qml</file>
-        <file>qml/SurfacePanel.qml</file>
         <file>qml/TopBar.qml</file>
         <file>qml/TrendChart.qml</file>
         <file>qml/ZoomControls.qml</file>
-        <file>qml/icons.js</file>
         <file>i18n/en.json</file>
     </qresource>
 </RCC>

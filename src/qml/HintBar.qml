@@ -1,39 +1,42 @@
 import QtQuick
+import Omarchy.Theme as Theme
+import Omarchy.Ui as O
 
-// The shortcuts that matter on this screen, along the bottom.
+// The shortcuts that matter on this screen, along the bottom: kit Keycaps and
+// dim labels over a track rule, like the Toolbar's rule at the top.
 Rectangle {
     id: bar
     property var hints: []          // [{key, label}]
     property string trailing
 
-    height: Math.round(theme.fontBody * 2.9)
-    color: theme.background
+    height: Theme.Style.font.body * 2 + Theme.Style.spacing.md * 2
+    color: Theme.Color.background
 
     Rectangle {
         anchors.top: parent.top
         width: parent.width
-        height: 1
-        color: theme.divider
+        height: Theme.Style.spacing.hairline
+        color: Theme.Color.track
     }
 
     Row {
         anchors.left: parent.left
-        anchors.leftMargin: theme.space * 4
+        anchors.leftMargin: Theme.Style.spacing.xxxl
         anchors.verticalCenter: parent.verticalCenter
-        spacing: theme.space * 5
+        spacing: Theme.Style.spacing.huge
         clip: true
-        width: parent.width - trailingText.implicitWidth - theme.space * 12
+        width: parent.width - trailingText.implicitWidth - Theme.Style.spacing.huge * 2
 
         Repeater {
             model: bar.hints
             delegate: Row {
                 required property var modelData
-                spacing: theme.space * 1.5
-                KeyCap { text: modelData.key; anchors.verticalCenter: parent.verticalCenter }
+                spacing: Theme.Style.spacing.md
+                O.Keycap { key: modelData.key; anchors.verticalCenter: parent.verticalCenter }
                 AppText {
                     text: modelData.label
-                    color: theme.muted
-                    font.pixelSize: theme.fontSmall
+                    color: Theme.Color.textDim
+                    font.pixelSize: Theme.Style.font.bodySmall
                     anchors.verticalCenter: parent.verticalCenter
                 }
             }
@@ -43,10 +46,10 @@ Rectangle {
     AppText {
         id: trailingText
         anchors.right: parent.right
-        anchors.rightMargin: theme.space * 4
+        anchors.rightMargin: Theme.Style.spacing.xxxl
         anchors.verticalCenter: parent.verticalCenter
         text: bar.trailing
-        color: theme.muted
-        font.pixelSize: theme.fontSmall
+        color: Theme.Color.textDim
+        font.pixelSize: Theme.Style.font.bodySmall
     }
 }

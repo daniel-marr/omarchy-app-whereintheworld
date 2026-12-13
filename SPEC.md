@@ -145,57 +145,47 @@ Answering stays a mouse click on the map: that is the skill being trained.
 
 ## 4. Omarchy compatibility
 
-**Theme.** `Theme` reads `~/.local/state/omarchy/current/theme/colors.toml`
-and re-arms its watcher on every change, because a theme switch replaces
-files and symlinks. It never writes to Omarchy's config. Unlike the simpler
-Omarchy apps it reads the whole palette, not only `accent`:
+**Omarchy UI.** The interface is built with
+[Omarchy UI](https://github.com/omacom/omarchy-ui), the kit every Omarchy app
+follows, vendored as a pinned submodule in `third_party/omarchy-ui` and compiled
+into the binary. The app has no theme code of its own: the kit's `Omarchy.Theme`
+singletons read `colors.toml`, `shell.toml`, Hyprland's rounding, fontconfig's
+`monospace` and the display language, follow them live, and fade colours on a
+theme switch. Views use the kit's components (`O.Button`, `O.Card`, `O.Tabs`,
+`O.Table`, `O.ShortcutSheet`, `O.Dialog` and the rest) and its tokens
+(`Theme.Color.*`, `Theme.Style.*`), and never a literal colour, size or radius
+the kit covers. `AGENTS.md` has the rules.
 
-| Token | From `colors.toml` | Fallback |
-|---|---|---|
-| Window | `background` | `#101315` |
-| Panels | `lighter_background`, else background mixed 6% toward foreground | |
-| Ocean | `dark_background` | |
-| Text | `foreground`; secondary text is foreground mixed 25% toward background | `#cacccc` |
-| Accent | `accent` | `#FFD60A` |
-| Light or dark | `mode` | dark |
-| Map hues | `blue green yellow magenta cyan red` | |
+What stays the app's own is what the kit has no component or token for:
 
-- **Light themes are supported.** `mode = "light"` switches the Material
-  style to light. The skill's default of always-dark is not enough here.
-- **Map colours are derived, not fixed.** Each country gets one of six fills:
-  a theme hue mixed about 42% toward the background (50% on light themes).
-  A greedy colouring over shared borders keeps neighbours apart, computed at
-  data-build time.
-- **Right is green, wrong is red, as plain fills.** No ticks, crosses or
-  other marks on the map. The theme's own `green` and `red` are used when
-  they really are green and red. Some themes are not: Solitude, the theme on
-  the development machine, defines both as grey. When a theme's `green` or
-  `red` falls outside its hue range, or the two are too close to tell apart,
-  the app uses a fixed green and red tuned to the theme's light or dark mode,
-  so the answer colours are always readable.
-- **Monochrome themes.** When the six map hues are closer than a threshold
-  (Solitude again) the map uses six lightness steps of the foreground. The
-  design canvas shows this.
-- Text contrast is checked at load: if secondary text falls under 4.5:1
-  against its panel it is pulled toward the foreground until it passes.
+- The map and globe (`mapitem.cpp`), the quiz engine, the data and the players.
+- `MapPalette.qml`: the six land fills, ocean, dimmed land, graticule and the
+  green and red of right and wrong, derived from the same `colors.toml` the kit
+  reads.
+  - **Light themes are supported.** `mode = "light"` flips the fill mix (42%
+    toward the background on dark themes, 36% on light ones).
+  - **Right is green, wrong is red, as plain fills.** The theme's own `green`
+    and `red` are used when they really are green and red. Some themes are
+    not: Solitude defines both as grey. When a theme's `green` or `red` falls
+    outside its hue range, a fixed green and red tuned to the theme's light or
+    dark mode is used, so the answer colours are always readable.
+  - **Monochrome themes.** When the six map hues are too close (Solitude again)
+    the map uses six lightness steps of the foreground.
+- `AppText`, `FlagImage`, `FittedTitle`, `PlayerBadge`, `TrendChart`,
+  `HintBar`, `RegionBar`, `ZoomControls` and the facts grid in `CountryCard`:
+  small pieces the kit has no equivalent of, built from its tokens. The
+  `TrendChart` canvas repaints from the kit's changed hook.
 
-**Fonts.** The app inherits Omarchy's font and does not bundle or pick one.
+**Fonts.** The app inherits Omarchy's font through the kit and does not bundle
+or pick one. Icons are Nerd Font glyphs from that font, as everywhere in the
+kit. Sizes are the kit's type tokens, so `omarchy display text size` scales the
+whole window.
 
-- Family: the system font Omarchy sets (what `omarchy-font-current` reports,
-  JetBrainsMono Nerd Font on the development machine), resolved through
-  fontconfig and re-read when it changes.
-- Size: the `[font]` section of the theme's `shell.toml`. `base-size` is the
-  root of the scale, and the same ratios as the Omarchy shell derive caption,
-  body, subtitle and heading. Per-token overrides in that file are honoured.
-- No font size is hard-coded in QML. Everything reads `theme.font.<token>`.
-
-**Corner radius.** Omarchy has one radius: Hyprland's `decoration:rounding`,
-which themes and users set. `Theme` asks `hyprctl` for the effective value,
-polls for changes, and exposes it as `theme.radius`. Panels, dialogs,
-buttons, chips, the country card, flag thumbnails and map label backgrounds
-all use it. Small elements cap at `min(4, radius)`. Only true circles
-(player badges) keep a fixed radius. Border widths and control fill alphas
-come from `[controls]` in `shell.toml`.
+**Corner radius.** Omarchy has one radius, Hyprland's `decoration:rounding`,
+exposed as `Theme.Style.cornerRadius`. Kit components and the app's own pieces
+use it, and small elements cap at `min(4, radius)`. Only true circles (player
+badges) keep a fixed radius. Border widths and control fill alphas come from
+`[controls]` in `shell.toml`, through the kit.
 
 **Language.** Every visible string is `qsTr()` or `tr()` with `%1`
 placeholders and `%n` plurals. The `Translator` from the Omarchy app template
@@ -346,7 +336,7 @@ so everything here is anticipation, built so that being wrong is cheap.
 | Mastery is 90%+ on a rigorous check, with spaced rechecks. | A Hard run is the rigorous check: no hints, no reveal, first-try accuracy. Soft runs are practice. Quizzes can be launched from a config, so the hub can schedule a recheck. |
 | Apps declare the skills they teach in a manifest, tagged to a skill graph. | A draft `manifest.json` ships in the repo. One skill per region and prompt kind, for example `geo.locate.country-name.europe`. Ids live in one table so they can be swapped for skill-graph (CASE) ids. |
 | The guide can ask an app to explain, hint, make it easier or harder, suggest next. | Each maps to something the engine already has: hint text, the country card, Soft or a smaller region, Hard or the whole world, the weakest region from history. They are exposed as invokable actions, unused until the hub exists. |
-| Colour comes from the family's Omarchy theme, delivered as tokens by the hub. | `Theme` is the single source of colour, font and radius. Swapping its input from Omarchy's files to hub tokens touches one class. Light themes already work, which the draft's Kids theme needs. |
+| Colour comes from the family's Omarchy theme, delivered as tokens by the hub. | The kit's `Omarchy.Theme` singletons are the single source of colour, font and radius. Swapping their input from Omarchy's files to hub tokens touches the kit's `ThemeSource`. Light themes already work, which the draft's Kids theme needs. |
 | Layout, type, spacing and motion come from a shared design system. | All sizes, spacing and durations live in one QML `Style` singleton, so adopting the shared system is a token swap. |
 | Apps are sandboxed with network off. | The app makes no network calls and reads and writes only its own data and config directories. |
 | The hub signs the learning log. | Nothing to do: the app only emits events. |
@@ -454,8 +444,9 @@ network and no Node.
 - `Projection`: forward then inverse returns the same point, for each view.
 - `GeoData`: hit tests for known points (a capital hits its country), small
   islands are reachable, every quizzable place has a shape and a name.
-- `Theme`: full palette parsing, missing keys, light mode, the monochrome
-  fallback (with Solitude's `colors.toml` as a fixture), live reload.
+- Theme: now the kit's, tested upstream. The map palette's rules (light mode,
+  the monochrome fallback with Solitude's `colors.toml`) are checked by eye
+  across the kit's fixture themes.
 - `Store`: runs and items round-trip, removing a player removes their runs,
   the database lives in a temp directory.
 - Interaction: an offscreen harness loads `qrc:/Main.qml`, plays a short

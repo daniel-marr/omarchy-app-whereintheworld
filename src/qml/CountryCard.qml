@@ -1,9 +1,10 @@
 import QtQuick
 import QtQuick.Layouts
-import "icons.js" as Icons
+import Omarchy.Theme as Theme
+import Omarchy.Ui as O
 
 // Facts about the place picked on the map or in search.
-SurfacePanel {
+O.Card {
     id: card
     property string placeId
     property string view
@@ -12,109 +13,102 @@ SurfacePanel {
     signal quizRegion(string region)
     signal toggleView()
 
-    implicitHeight: body.implicitHeight + theme.space * 10
+    RowLayout {
+        spacing: Theme.Style.spacing.xxxl
+        Layout.fillWidth: true
 
-    ColumnLayout {
-        id: body
-        anchors.fill: parent
-        anchors.margins: theme.space * 5
-        spacing: theme.space * 4
-
-        RowLayout {
-            spacing: theme.space * 3.5
+        FlagImage {
+            visible: !!card.info.flag
+            source: card.info.flag || ""
+            flagWidth: Theme.Style.font.body * 4.6
+        }
+        ColumnLayout {
+            spacing: Theme.Style.spacing.xxs
             Layout.fillWidth: true
-
-            FlagImage {
-                visible: !!card.info.flag
-                source: card.info.flag || ""
-                flagWidth: theme.fontBody * 4.6
+            Layout.preferredWidth: 1
+            Layout.minimumWidth: 0
+            FittedTitle {
+                text: card.info.name || ""
             }
-            ColumnLayout {
-                spacing: 2
+            AppText {
                 Layout.fillWidth: true
-                Layout.preferredWidth: 1
-                Layout.minimumWidth: 0
-                FittedTitle {
-                    text: card.info.name || ""
-                }
-                AppText {
-                    Layout.fillWidth: true
-                    text: card.info.water ? card.info.kindName : (card.info.subregion || "")
-                    color: theme.muted
-                    wrapMode: Text.WordWrap
-                    elide: Text.ElideNone
-                }
-            }
-            IconButton {
-                Layout.alignment: Qt.AlignTop
-                icon: Icons.close
-                tip: qsTr("Close (Esc)")
-                onClicked: card.closed()
-            }
-        }
-
-        AppText {
-            visible: !!card.info.status
-            text: card.info.status || ""
-            font.pixelSize: theme.fontSmall
-            color: theme.muted
-            Layout.fillWidth: true
-        }
-
-        AppText {
-            visible: !!card.info.water
-            text: card.info.fact || ""
-            wrapMode: Text.WordWrap
-            elide: Text.ElideNone
-            Layout.fillWidth: true
-            lineHeight: 1.3
-        }
-
-        GridLayout {
-            visible: !card.info.water
-            columns: 2
-            columnSpacing: theme.space * 4
-            rowSpacing: theme.space * 2.5
-            Layout.fillWidth: true
-
-            component Fact: AppText {
-                Layout.fillWidth: true
+                text: card.info.water ? card.info.kindName : (card.info.subregion || "")
+                color: Theme.Color.textDim
                 wrapMode: Text.WordWrap
                 elide: Text.ElideNone
             }
-            component Key: AppText {
-                color: theme.muted
-                Layout.alignment: Qt.AlignTop
-            }
+        }
+        O.IconButton {
+            Layout.alignment: Qt.AlignTop
+            iconText: "\u{F0156}"
+            tooltipText: qsTr("Close (Esc)")
+            onClicked: card.closed()
+        }
+    }
 
-            Key { text: qsTr("Capital"); visible: !!card.info.capital }
-            Fact { text: card.info.capital || ""; visible: !!card.info.capital }
-            Key { text: qsTr("Population"); visible: !!card.info.population }
-            Fact { text: card.info.population || ""; visible: !!card.info.population }
-            Key { text: qsTr("Area"); visible: !!card.info.area }
-            Fact { text: card.info.area || ""; visible: !!card.info.area }
-            Key { text: qsTr("Currency"); visible: !!card.info.currency }
-            Fact { text: card.info.currency || ""; visible: !!card.info.currency }
-            Key { text: qsTr("Borders"); visible: !!card.info.borders }
-            Fact { text: card.info.borders || ""; visible: !!card.info.borders }
+    AppText {
+        visible: !!card.info.status
+        text: card.info.status || ""
+        font.pixelSize: Theme.Style.font.bodySmall
+        color: Theme.Color.textDim
+        Layout.fillWidth: true
+    }
+
+    AppText {
+        visible: !!card.info.water
+        text: card.info.fact || ""
+        wrapMode: Text.WordWrap
+        elide: Text.ElideNone
+        Layout.fillWidth: true
+    }
+
+    // The kit's KeyValue doesn't wrap, and a country's neighbours run long.
+    GridLayout {
+        visible: !card.info.water
+        columns: 2
+        columnSpacing: Theme.Style.spacing.xxxl
+        rowSpacing: Theme.Style.spacing.md
+        Layout.fillWidth: true
+
+        component Fact: AppText {
+            Layout.fillWidth: true
+            wrapMode: Text.WordWrap
+            elide: Text.ElideNone
+        }
+        component Key: AppText {
+            color: Theme.Color.textDim
+            Layout.alignment: Qt.AlignTop
         }
 
-        ColumnLayout {
-            spacing: theme.space * 2
-            Layout.fillWidth: true
+        Key { text: qsTr("Capital"); visible: !!card.info.capital }
+        Fact { text: card.info.capital || ""; visible: !!card.info.capital }
+        Key { text: qsTr("Population"); visible: !!card.info.population }
+        Fact { text: card.info.population || ""; visible: !!card.info.population }
+        Key { text: qsTr("Area"); visible: !!card.info.area }
+        Fact { text: card.info.area || ""; visible: !!card.info.area }
+        Key { text: qsTr("Currency"); visible: !!card.info.currency }
+        Fact { text: card.info.currency || ""; visible: !!card.info.currency }
+        Key { text: qsTr("Borders"); visible: !!card.info.borders }
+        Fact { text: card.info.borders || ""; visible: !!card.info.borders }
+    }
 
-            ActionButton {
-                Layout.fillWidth: true
-                variant: "primary"
-                visible: !!card.info.regionKey || !!card.info.water
-                text: card.info.water ? qsTr("Quiz oceans and seas") : qsTr("Quiz %1").arg(card.info.region || "")
-                onClicked: card.quizRegion(card.info.water ? "water" : card.info.regionKey)
-            }
-            ActionButton {
-                Layout.fillWidth: true
-                text: card.view === "globe" ? qsTr("Show on the map") : qsTr("Show on the globe")
-                onClicked: card.toggleView()
-            }
+    ColumnLayout {
+        spacing: Theme.Style.spacing.md
+        Layout.fillWidth: true
+
+        O.Button {
+            Layout.fillWidth: true
+            bordered: true
+            selected: true
+            visible: !!card.info.regionKey || !!card.info.water
+            text: card.info.water ? qsTr("Quiz oceans and seas") : qsTr("Quiz %1").arg(card.info.region || "")
+            onClicked: card.quizRegion(card.info.water ? "water" : card.info.regionKey)
+        }
+        O.Button {
+            Layout.fillWidth: true
+            bordered: true
+            text: card.view === "globe" ? qsTr("Show on the map") : qsTr("Show on the globe")
+            onClicked: card.toggleView()
         }
     }
 }

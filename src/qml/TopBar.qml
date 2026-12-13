@@ -1,7 +1,10 @@
 import QtQuick
 import QtQuick.Layouts
-import "icons.js" as Icons
+import Omarchy.Theme as Theme
+import Omarchy.Ui as O
 
+// The app's one bar: the name, the three pages, search, the map style, the
+// player, sound and Settings. Kit controls on a track rule, as the Toolbar draws it.
 Rectangle {
     id: bar
     property string page
@@ -14,56 +17,48 @@ Rectangle {
     signal addPlayer()
 
     readonly property bool compact: width < 1000
+    readonly property var pages: ["explore", "quiz", "history"]
 
-    height: Math.round(theme.fontBody * 3.5)
-    color: theme.background
+    height: Theme.Style.space(44)
+    color: Theme.Color.background
 
     Rectangle {
         anchors.bottom: parent.bottom
         width: parent.width
-        height: 1
-        color: theme.divider
+        height: Theme.Style.spacing.hairline
+        color: Theme.Color.track
     }
 
     RowLayout {
         anchors.fill: parent
-        anchors.leftMargin: theme.space * 4
-        anchors.rightMargin: theme.space * 3
-        spacing: theme.space * 3
+        anchors.leftMargin: Theme.Style.spacing.xxxl
+        anchors.rightMargin: Theme.Style.spacing.xl
+        spacing: Theme.Style.spacing.xxl
 
         Row {
-            spacing: theme.space * 2
-            Icon {
-                path: Icons.globe
-                color: theme.accent
-                size: theme.fontBody + 6
+            spacing: Theme.Style.spacing.lg
+            Text {
+                text: "\u{F01E7}"
+                color: Theme.Color.accent
+                font.family: Theme.Style.font.family
+                font.pixelSize: Theme.Style.font.iconLarge
                 anchors.verticalCenter: parent.verticalCenter
             }
             AppText {
                 visible: !bar.compact
                 text: qsTr("Where in the World")
-                font.weight: Font.DemiBold
+                font.bold: true
                 anchors.verticalCenter: parent.verticalCenter
             }
         }
 
-        Row {
-            spacing: theme.space
-            Repeater {
-                model: [
-                    { key: "explore", label: qsTr("Explore") },
-                    { key: "quiz", label: qsTr("Quiz") },
-                    { key: "history", label: qsTr("History") }
-                ]
-                delegate: ActionButton {
-                    required property var modelData
-                    variant: "ghost"
-                    text: modelData.label
-                    active: bar.page === modelData.key || (modelData.key === "quiz" && bar.page === "results")
-                    implicitHeight: Math.round(theme.fontBody * 2.3)
-                    onClicked: bar.navigate(modelData.key)
-                }
+        O.Tabs {
+            model: [qsTr("Explore"), qsTr("Quiz"), qsTr("History")]
+            currentIndex: {
+                const i = bar.pages.indexOf(bar.page === "results" ? "quiz" : bar.page)
+                return i
             }
+            onActivated: index => bar.navigate(bar.pages[index])
         }
 
         Item { Layout.fillWidth: true }
@@ -76,12 +71,13 @@ Rectangle {
 
         Item { Layout.fillWidth: true }
 
-        SegmentSwitch {
+        O.ButtonGroup {
             // Narrow windows switch with G or the card's button instead.
             visible: bar.page === "explore" && !bar.compact
-            options: [{ key: "map", label: qsTr("Map") }, { key: "globe", label: qsTr("Globe") }]
+            focusable: false
+            options: [{ value: "map", label: qsTr("Map") }, { value: "globe", label: qsTr("Globe") }]
             value: bar.view
-            onPicked: key => { if (key !== bar.view) bar.toggleView() }
+            onChanged: value => { if (value !== bar.view) bar.toggleView() }
         }
 
         PlayerPicker {
@@ -91,12 +87,17 @@ Rectangle {
             onAddPlayer: bar.addPlayer()
         }
 
-        SoundToggle {}
+        O.IconButton {
+            enabled: sound.available
+            iconText: settings.sound && sound.available ? "\u{F057E}" : "\u{F0581}"
+            tooltipText: !sound.available ? sound.problem : settings.sound ? qsTr("Sound on (M)") : qsTr("Sound off (M)")
+            onClicked: settings.toggleSound()
+        }
 
-        IconButton {
-            icon: Icons.sliders
-            tip: qsTr("Settings")
-            active: bar.page === "settings"
+        O.IconButton {
+            iconText: "\u{F0493}"
+            tooltipText: qsTr("Settings")
+            bordered: bar.page === "settings"
             onClicked: bar.navigate(bar.page === "settings" ? "explore" : "settings")
         }
     }

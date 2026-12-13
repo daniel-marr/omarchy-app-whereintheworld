@@ -1,5 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
+import Omarchy.Theme as Theme
+import Omarchy.Ui as O
 
 // Every saved run for the current player, filtered by region and quiz.
 Rectangle {
@@ -9,44 +11,39 @@ Rectangle {
     readonly property var runs: visible && app.namesRevision >= 0 ? app.history(players.currentId, region, prompt) : []
     readonly property var trend: visible && region !== "" && prompt !== "" ? app.trend(players.currentId, region, prompt) : []
 
-    color: theme.background
+    color: Theme.Color.background
 
-    Flickable {
+    O.ScrollArea {
         anchors.fill: parent
-        contentHeight: body.implicitHeight + theme.space * 16
-        clip: true
-        boundsBehavior: Flickable.StopAtBounds
+        anchors.margins: Theme.Style.spacing.huge * 2
+        maxHeight: height
 
         ColumnLayout {
             id: body
-            x: theme.space * 10
-            y: theme.space * 8
-            width: Math.min(parent.width - theme.space * 20, 1100)
-            spacing: theme.space * 6
+            width: Math.min(parent.width - Theme.Style.spacing.huge, 1100)
+            spacing: Theme.Style.spacing.panelGap * 1.5
 
             RowLayout {
-                spacing: theme.space * 3
-                PlayerBadge { name: players.currentName; colour: players.currentColour; size: theme.fontDisplay * 1.4 }
-                AppText {
-                    text: qsTr("%1's history").arg(players.currentName)
-                    font.pixelSize: theme.fontDisplay
-                    font.weight: Font.Bold
-                }
+                spacing: Theme.Style.spacing.xl
+                PlayerBadge { name: players.currentName; colour: players.currentColour; size: Theme.Style.font.display * 1.4 }
+                O.Heading { level: "display"; text: qsTr("%1's history").arg(players.currentName) }
             }
 
             ColumnLayout {
-                spacing: theme.space * 2
-                SectionLabel { text: qsTr("Region") }
+                spacing: Theme.Style.spacing.md
+                Layout.fillWidth: true
+                O.SectionHeader { text: qsTr("Region") }
                 Flow {
                     Layout.fillWidth: true
-                    spacing: theme.space * 2
-                    ActionButton { text: qsTr("All"); active: screen.region === ""; onClicked: screen.region = "" }
+                    spacing: Theme.Style.spacing.md
+                    O.Button { bordered: true; text: qsTr("All"); selected: screen.region === ""; onClicked: screen.region = "" }
                     Repeater {
                         model: app.regions()
-                        delegate: ActionButton {
+                        delegate: O.Button {
                             required property var modelData
+                            bordered: true
                             text: modelData.name
-                            active: screen.region === modelData.key
+                            selected: screen.region === modelData.key
                             onClicked: {
                                 screen.region = modelData.key
                                 if (modelData.key === "water")
@@ -60,42 +57,38 @@ Rectangle {
             }
 
             ColumnLayout {
-                spacing: theme.space * 2
+                spacing: Theme.Style.spacing.md
+                Layout.fillWidth: true
                 visible: screen.region !== "water"
-                SectionLabel { text: qsTr("Quiz") }
+                O.SectionHeader { text: qsTr("Quiz") }
                 Flow {
                     Layout.fillWidth: true
-                    spacing: theme.space * 2
-                    ActionButton { text: qsTr("All"); active: screen.prompt === ""; onClicked: screen.prompt = "" }
+                    spacing: Theme.Style.spacing.md
+                    O.Button { bordered: true; text: qsTr("All"); selected: screen.prompt === ""; onClicked: screen.prompt = "" }
                     Repeater {
                         model: ["country", "capital", "flag", "currency-find", "currency-pick"]
-                        delegate: ActionButton {
+                        delegate: O.Button {
                             required property string modelData
+                            bordered: true
                             text: app.promptName(modelData)
-                            active: screen.prompt === modelData
+                            selected: screen.prompt === modelData
                             onClicked: screen.prompt = modelData
                         }
                     }
                 }
             }
 
-            SurfacePanel {
+            O.Pane {
                 visible: screen.region !== "" && screen.prompt !== ""
                 Layout.fillWidth: true
-                implicitHeight: trendBody.implicitHeight + theme.space * 10
-                ColumnLayout {
-                    id: trendBody
-                    anchors.fill: parent
-                    anchors.margins: theme.space * 5
-                    spacing: theme.space * 3
-                    AppText { text: qsTr("Trend"); font.weight: Font.DemiBold }
-                    TrendChart { Layout.fillWidth: true; values: screen.trend }
-                }
+                bordered: true
+                title: qsTr("Trend")
+                TrendChart { Layout.fillWidth: true; values: screen.trend }
             }
             AppText {
                 visible: screen.region === "" || screen.prompt === ""
                 text: qsTr("Pick a region and a quiz to see the trend.")
-                color: theme.muted
+                color: Theme.Color.textDim
             }
 
             RunTable { Layout.fillWidth: true; runs: screen.runs }

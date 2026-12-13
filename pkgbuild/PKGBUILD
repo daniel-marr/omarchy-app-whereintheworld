@@ -5,7 +5,7 @@ pkgdesc='Learn the world on a map or a globe: countries, capitals, flags, curren
 arch=('x86_64' 'aarch64')
 license=('MIT' 'ODbL-1.0')
 depends=('qt6-base' 'qt6-declarative' 'qt6-svg' 'qt6-wayland')
-optdepends=('pipewire-audio: answer sounds (pw-play)' 'libpulse: answer sounds (paplay)')
+optdepends=('ttf-jetbrains-mono-nerd: the icons, in the Omarchy font' 'pipewire-audio: answer sounds (pw-play)' 'libpulse: answer sounds (paplay)')
 makedepends=('gcc' 'make')
 source=()
 sha256sums=()
@@ -20,6 +20,7 @@ package() {
   install -Dm755 build/whereintheworld "$pkgdir/usr/bin/whereintheworld"
   install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
   install -Dm644 src/data/LICENSE.md "$pkgdir/usr/share/licenses/$pkgname/DATA.md"
+  install -Dm644 third_party/omarchy-ui/LICENSE "$pkgdir/usr/share/licenses/$pkgname/OMARCHY-UI"
   install -Dm644 "$startdir/whereintheworld.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/whereintheworld.svg"
   install -Dm644 "$startdir/whereintheworld.desktop" "$pkgdir/usr/share/applications/whereintheworld.desktop"
 }

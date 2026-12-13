@@ -20,7 +20,7 @@
 #include "settings.h"
 #include "sound.h"
 #include "store.h"
-#include "theme.h"
+#include "omarchyui.h"
 #include "translator.h"
 
 namespace {
@@ -64,13 +64,15 @@ int main(int argc, char *argv[]) {
             startup.insert("view", "globe");
     }
 
-    QQuickStyle::setStyle("Material");
+    // The kit draws every part of its controls itself; the Basic style keeps
+    // a platform style from adding its own underneath.
+    QQuickStyle::setStyle("Basic");
+    OmarchyUi::registerTypes();
 
     // Installed before anything is translated, and every qsTr() binding is
     // re-evaluated when the Omarchy language changes.
     Translator translator;
     application.installTranslator(&translator);
-    Theme theme;
 
     QStringList problems;
     GeoData geo;
@@ -97,6 +99,7 @@ int main(int argc, char *argv[]) {
 
     MapItem::setGeoData(&geo);
     qmlRegisterType<MapItem>("WhereInTheWorld", 1, 0, "WorldMap");
+    qmlRegisterSingletonType(QUrl("qrc:/qml/MapPalette.qml"), "WhereInTheWorld", 1, 0, "MapPalette");
 
     QQmlApplicationEngine engine;
     QObject::connect(&translator, &Translator::changed, &engine, [&] {
@@ -104,7 +107,6 @@ int main(int argc, char *argv[]) {
         engine.retranslate();
     });
     engine.rootContext()->setContextProperty("translator", &translator);
-    engine.rootContext()->setContextProperty("theme", &theme);
     engine.rootContext()->setContextProperty("app", &app);
     engine.rootContext()->setContextProperty("players", &players);
     engine.rootContext()->setContextProperty("settings", &settings);

@@ -1,10 +1,10 @@
 import QtQuick
-import QtQuick.Controls
-import QtQuick.Controls.Material
 import QtQml.Models
+import Omarchy.Theme as Theme
+import Omarchy.Ui as O
 import WhereInTheWorld
 
-ApplicationWindow {
+Window {
     id: win
     width: 1280
     height: 800
@@ -12,15 +12,7 @@ ApplicationWindow {
     minimumHeight: 480
     visible: true
     title: qsTr("Where in the World")
-    color: theme.background
-
-    Material.theme: theme.dark ? Material.Dark : Material.Light
-    Material.accent: theme.accent
-    Material.background: theme.panel
-    Material.foreground: theme.foreground
-    Material.roundedScale: theme.radius
-    font.family: theme.fontFamily
-    font.pixelSize: theme.fontBody
+    color: Theme.Color.background
 
     // explore | quiz | results | history | settings
     property string page: "explore"
@@ -199,9 +191,9 @@ ApplicationWindow {
             selectedId: win.page === "quiz" ? (win.quiz ? win.quiz.targetId : "") : win.selectedId
             namesRevision: app.namesRevision
 
-            topInset: win.page === "explore" ? regionBar.height + theme.space * 6 : theme.space * 4
-            leftInset: win.page === "quiz" ? quizPanel.width + theme.space * 8 : 0
-            focusRightInset: card.visible && !win.narrowCard ? card.width + theme.space * 8 : 0
+            topInset: win.page === "explore" ? regionBar.height + Theme.Style.space(24) : Theme.Style.space(16)
+            leftInset: win.page === "quiz" ? quizPanel.width + Theme.Style.space(32) : 0
+            focusRightInset: card.visible && !win.narrowCard ? card.width + Theme.Style.space(32) : 0
 
 
             onPlaceClicked: id => {
@@ -215,28 +207,21 @@ ApplicationWindow {
         }
 
         // A thin progress line across the top during a quiz.
-        Rectangle {
+        O.ProgressBar {
             visible: win.page === "quiz" && win.quiz !== null
             anchors.top: parent.top
             width: parent.width
-            height: 4
-            color: theme.divider
-            Rectangle {
-                height: parent.height
-                width: win.quiz && win.quiz.total ? parent.width * (win.quiz.index + (win.quiz.feedback === "right" ? 1 : 0)) / win.quiz.total : 0
-                color: theme.accent
-                Behavior on width { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
-            }
+            value: win.quiz && win.quiz.total ? (win.quiz.index + (win.quiz.feedback === "right" ? 1 : 0)) / win.quiz.total : 0
         }
 
         RegionBar {
             id: regionBar
             visible: win.page === "explore"
             anchors.top: topBar.bottom
-            anchors.topMargin: theme.space * 4
+            anchors.topMargin: Theme.Style.space(16)
             anchors.left: parent.left
-            anchors.leftMargin: theme.space * 5
-            width: Math.min(contentWidth, parent.width - theme.space * 10 - (card.visible && !win.narrowCard ? card.width + theme.space * 5 : 0))
+            anchors.leftMargin: Theme.Style.space(20)
+            width: Math.min(contentWidth, parent.width - Theme.Style.space(40) - (card.visible && !win.narrowCard ? card.width + Theme.Style.space(20) : 0))
             region: win.exploreRegion
             onPicked: key => { win.exploreRegion = key; win.selectedId = "" }
         }
@@ -246,11 +231,11 @@ ApplicationWindow {
             visible: win.page === "explore" && win.selectedId !== ""
             placeId: win.selectedId
             view: settings.view
-            width: win.narrowCard ? parent.width - theme.space * 10 : Math.round(theme.fontBody * 22)
+            width: win.narrowCard ? parent.width - Theme.Style.space(40) : Theme.Style.space(330)
             anchors.right: parent.right
-            anchors.rightMargin: theme.space * 5
-            y: win.narrowCard ? parent.height - hintBar.height - height - theme.space * 4 : topBar.height + theme.space * 4
-            height: Math.min(implicitHeight, parent.height - topBar.height - hintBar.height - theme.space * 8)
+            anchors.rightMargin: Theme.Style.space(20)
+            y: win.narrowCard ? parent.height - hintBar.height - height - Theme.Style.space(16) : topBar.height + Theme.Style.space(16)
+            height: Math.min(implicitHeight, parent.height - topBar.height - hintBar.height - Theme.Style.space(32))
             onClosed: win.selectedId = ""
             onQuizRegion: region => win.openSetup(region)
             onToggleView: {
@@ -263,11 +248,11 @@ ApplicationWindow {
             id: quizPanel
             quiz: win.quiz
             visible: win.page === "quiz" && win.quiz !== null
-            x: theme.space * 6
-            y: theme.space * 7
-            width: Math.round(theme.fontBody * 21)
+            x: Theme.Style.space(24)
+            y: Theme.Style.space(28)
+            width: Theme.Style.space(320)
             // Stops short of the zoom buttons, which stay in the bottom-left corner.
-            height: Math.min(implicitHeight, parent.height - hintBar.height - zoomControls.height - theme.space * 18)
+            height: Math.min(implicitHeight, parent.height - hintBar.height - zoomControls.height - Theme.Style.space(72))
             onQuit: win.goBack()
         }
 
@@ -276,9 +261,9 @@ ApplicationWindow {
             visible: win.onMap && !(win.narrowCard && card.visible)
             map: map
             anchors.left: parent.left
-            anchors.leftMargin: theme.space * 5
+            anchors.leftMargin: Theme.Style.space(20)
             anchors.bottom: hintBar.top
-            anchors.bottomMargin: theme.space * 5
+            anchors.bottomMargin: Theme.Style.space(20)
         }
 
         ResultsScreen {
@@ -373,21 +358,21 @@ ApplicationWindow {
             onClosed: visible = false
         }
 
-        ConfirmSheet {
+        O.ConfirmDialog {
             id: confirm
             onVisibleChanged: if (!visible) win.takeFocusBack()
             anchors.fill: parent
             z: 40
-            visible: win.confirming !== ""
-            title: win.confirming === "quit-quiz" ? qsTr("Quit this quiz?")
-                 : win.confirming === "quit-app" ? qsTr("Quit Where in the World?")
-                 : qsTr("Remove %1?").arg(win.removing.name || "")
-            body: win.confirming === "remove-player"
-                  ? qsTr("This deletes %1 and their %n saved runs. It can't be undone.", "", win.removing.runs || 0).arg(win.removing.name || "")
-                  : qsTr("This run isn't finished, so it won't be saved.")
+            opened: win.confirming !== ""
+            message: (win.confirming === "quit-quiz" ? qsTr("Quit this quiz?")
+                    : win.confirming === "quit-app" ? qsTr("Quit Where in the World?")
+                    : qsTr("Remove %1?").arg(win.removing.name || ""))
+                     + "\n\n"
+                     + (win.confirming === "remove-player"
+                        ? qsTr("This deletes %1 and their %n saved runs. It can't be undone.", "", win.removing.runs || 0).arg(win.removing.name || "")
+                        : qsTr("This run isn't finished, so it won't be saved."))
             confirmText: win.confirming === "remove-player" ? qsTr("Remove") : qsTr("Quit")
-            destructive: true
-            onCancelled: win.confirming = ""
+            onCanceled: win.confirming = ""
             onConfirmed: {
                 const kind = win.confirming
                 win.confirming = ""
@@ -409,24 +394,15 @@ ApplicationWindow {
 
         // A problem loading the map data or the score database is said in
         // the window, not worked around.
-        Rectangle {
+        O.Banner {
             visible: app.problem !== ""
             z: 60
+            tone: "error"
+            text: app.problem
             anchors.bottom: hintBar.top
             anchors.horizontalCenter: parent.horizontalCenter
-            anchors.bottomMargin: theme.space * 4
-            width: Math.min(parent.width - theme.space * 10, problemText.implicitWidth + theme.space * 10)
-            height: problemText.implicitHeight + theme.space * 5
-            radius: theme.radius
-            color: theme.wrong
-            AppText {
-                id: problemText
-                anchors.centerIn: parent
-                width: Math.min(implicitWidth, parent.width - theme.space * 10)
-                text: app.problem
-                color: "white"
-                wrapMode: Text.WordWrap
-            }
+            anchors.bottomMargin: Theme.Style.space(16)
+            width: Math.min(parent.width - Theme.Style.space(40), 720)
         }
     }
 

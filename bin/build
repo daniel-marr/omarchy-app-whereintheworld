@@ -2,6 +2,11 @@
 set -eu
 
 ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
+# The Omarchy UI kit is a submodule; fetch it on a fresh clone.
+if [ ! -f "$ROOT/third_party/omarchy-ui/qt/omarchy-ui.pri" ]; then
+    git -C "$ROOT" submodule update --init third_party/omarchy-ui
+fi
+
 mkdir -p "$ROOT/build"
 cd "$ROOT/build"
 

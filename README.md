@@ -109,6 +109,7 @@ Players section of Settings. A test makes sure nothing else depends on them.
 ## Development
 
 ```sh
+git submodule update --init   # once: fetches third_party/omarchy-ui
 bin/build        # qmake6 and make into build/whereintheworld
 bin/test         # builds and runs the Qt Test suite offscreen
 bin/build-data   # regenerates the map, places, flags and sounds (needs Node)
@@ -117,8 +118,10 @@ bin/build-data   # regenerates the map, places, flags and sounds (needs Node)
 - `src/` is the C++ and the QML: `mapitem.cpp` draws the flat map and the
   globe from one set of triangles on the Qt Quick scene graph, and morphs
   between them; `quizsession.cpp` runs a quiz and knows nothing about maps;
-  `theme.cpp` reads Omarchy's `colors.toml` and `shell.toml`, fontconfig and
-  Hyprland's rounding.
+  the interface is [Omarchy UI](https://github.com/omacom/omarchy-ui),
+  vendored in `third_party/omarchy-ui`, which follows Omarchy's theme, font,
+  rounding and language; `src/qml/MapPalette.qml` adds only the map's own
+  colours. See `AGENTS.md` for how views are written.
 - `tools/build-data/build.mjs` turns the open datasets into
   `src/data/places.json` and `src/data/world.bin`. Its output is committed, so
   building the app needs no network and no Node.

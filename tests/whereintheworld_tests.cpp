@@ -14,7 +14,6 @@
 #include "quizsession.h"
 #include "settings.h"
 #include "store.h"
-#include "theme.h"
 #include "translator.h"
 
 namespace {
@@ -403,90 +402,6 @@ private slots:
         settings.setMapStyle("sepia");   // unknown styles fall back to Map
         QCOMPARE(settings.mapStyle(), QString("map"));
         QVERIFY(!QImage(":/imagery/earth.jpg").isNull());
-    }
-
-    // --- Theme ----------------------------------------------------------------------
-
-    void themeFallsBack() {
-        QTemporaryDir dir;
-        Theme theme(dir.path(), nullptr, QString(), QString());
-        QCOMPARE(theme.accent(), QColor("#FFD60A"));
-        QCOMPARE(theme.accentForeground(), QColor(Qt::black));
-        QVERIFY(theme.dark());
-        QCOMPARE(theme.mapPalette().size(), 6);
-        QCOMPARE(theme.fontBody(), 14);
-        QCOMPARE(theme.radius(), 0);
-    }
-
-    void themeReadsThePalette() {
-        QTemporaryDir dir;
-        QDir(dir.path()).mkpath("theme");
-        write(dir.path() + "/theme/colors.toml",
-              "mode = \"light\"\naccent = \"#1e66f5\"\nbackground = \"#eff1f5\"\nforeground = \"#4c4f69\"\n"
-              "blue = \"#1e66f5\"\ngreen = \"#40a02b\"\nyellow = \"#df8e1d\"\nmagenta = \"#8839ef\"\ncyan = \"#179299\"\nred = \"#d20f39\"\n");
-        Theme theme(dir.path(), nullptr, QString(), QString());
-        QVERIFY(!theme.dark());
-        QCOMPARE(theme.accent(), QColor("#1e66f5"));
-        QCOMPARE(theme.right(), QColor("#40a02b"));
-        QCOMPARE(theme.wrong(), QColor("#d20f39"));
-        QVERIFY(!theme.monochrome());
-        QVERIFY(Theme::contrast(theme.muted(), theme.panel()) >= 4.5);
-        // No map fill may pass for right or wrong.
-        for (const auto &v : theme.mapPalette()) {
-            const QColor c = v.value<QColor>();
-            const int h = c.hslHue();
-            QVERIFY2(!(h >= 80 && h <= 160 && c.hslSaturationF() > .3), qPrintable(c.name()));
-        }
-    }
-
-    void aMonochromeThemeStillShowsGreenAndRed() {
-        // Solitude defines green and red as greys.
-        QTemporaryDir dir;
-        QDir(dir.path()).mkpath("theme");
-        write(dir.path() + "/theme/colors.toml",
-              "accent = \"#798186\"\nbackground = \"#101315\"\nforeground = \"#cacccc\"\nred = \"#565d60\"\n"
-              "yellow = \"#d9dbdc\"\ngreen = \"#9fa5a9\"\ncyan = \"#707070\"\nblue = \"#798186\"\nmagenta = \"#aeaeae\"\n");
-        Theme theme(dir.path(), nullptr, QString(), QString());
-        QVERIFY(theme.monochrome());
-        QVERIFY(theme.right().hslHue() >= 90 && theme.right().hslHue() <= 150);
-        QVERIFY(theme.wrong().hslHue() <= 15 || theme.wrong().hslHue() >= 345);
-    }
-
-    void themeReadsTheTypeScaleAndFollowsChanges() {
-        QTemporaryDir dir;
-        QDir(dir.path()).mkpath("theme");
-        write(dir.path() + "/theme/shell.toml", "[font]\nbase-size = 15\n# body = 99\nheading = 30\n[controls]\nnormal-border-width = 2\n");
-        Theme theme(dir.path(), nullptr, QString(), QString());
-        QCOMPARE(theme.fontBody(), 18);        // 15 * 7/6
-        QCOMPARE(theme.fontHeading(), 35);     // the override, 30 * 7/6
-        QCOMPARE(theme.controlBorderWidth(), 2);
-        write(dir.path() + "/theme/colors.toml", "accent = \"#112233\"\n");
-        QTRY_COMPARE(theme.accent(), QColor("#112233"));
-    }
-
-    void themeFollowsHyprlandRoundingAndTheFont() {
-        QTemporaryDir dir;
-        const QString response = dir.filePath("response.json"), hyprctl = dir.filePath("hyprctl"), fc = dir.filePath("fc-match");
-        write(hyprctl, "#!/bin/sh\ncat '" + response.toUtf8() + "'\n");
-        write(fc, "#!/bin/sh\nprintf 'Some Mono,Some Mono NF'\n");
-        for (const auto &f : {hyprctl, fc})
-            QVERIFY(QFile::setPermissions(f, QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner));
-        write(response, "{\"int\":0}");
-        Theme theme(dir.path(), nullptr, hyprctl, fc);
-        QTRY_COMPARE(theme.fontFamily(), QString("Some Mono"));
-        write(response, "{\"int\":9}");
-        QTRY_COMPARE(theme.radius(), 9);
-        QCOMPARE(theme.radiusSmall(), 4);
-    }
-
-    void tomlParsing() {
-        QTemporaryDir dir;
-        write(dir.filePath("a.toml"), "top = \"x\"\n# comment = 1\n[font]\nbase-size = 13 # trailing\nname = 'single'\n");
-        const auto t = Theme::readToml(dir.filePath("a.toml"));
-        QCOMPARE(t.value("").value("top"), QString("x"));
-        QCOMPARE(t.value("font").value("base-size"), QString("13"));
-        QCOMPARE(t.value("font").value("name"), QString("single"));
-        QVERIFY(!t.value("").contains("comment"));
     }
 
     // --- Translator (from the Omarchy template) ----------------------------------

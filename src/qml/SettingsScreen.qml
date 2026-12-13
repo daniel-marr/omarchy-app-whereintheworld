@@ -1,5 +1,8 @@
 import QtQuick
 import QtQuick.Layouts
+import Omarchy.Theme as Theme
+import Omarchy.Ui as O
+import WhereInTheWorld
 
 // Players, quiz and map defaults, and a note on where the look comes from.
 Rectangle {
@@ -8,161 +11,144 @@ Rectangle {
     signal removePlayer(string id, string name, int runs)
     property string renaming: ""
 
-    color: theme.background
+    color: Theme.Color.background
 
-    Flickable {
+    O.ScrollArea {
         anchors.fill: parent
-        contentHeight: grid.implicitHeight + theme.space * 16
-        clip: true
-        boundsBehavior: Flickable.StopAtBounds
+        anchors.margins: Theme.Style.spacing.huge * 2
+        maxHeight: height
 
         GridLayout {
             id: grid
-            x: theme.space * 10
-            y: theme.space * 8
-            width: Math.min(parent.width - theme.space * 20, 1200)
+            width: Math.min(parent.width - Theme.Style.spacing.huge, 1200)
             columns: screen.width < 1000 ? 1 : 2
-            columnSpacing: theme.space * 10
-            rowSpacing: theme.space * 8
+            columnSpacing: Theme.Style.space(40)
+            rowSpacing: Theme.Style.space(32)
 
             ColumnLayout {
                 Layout.fillWidth: true
                 Layout.preferredWidth: 1
                 Layout.alignment: Qt.AlignTop
-                spacing: theme.space * 7
+                spacing: Theme.Style.spacing.panelGap * 1.5
 
-                AppText { text: qsTr("Settings"); font.pixelSize: theme.fontDisplay; font.weight: Font.Bold }
+                O.Heading { level: "display"; text: qsTr("Settings"); Layout.fillWidth: true }
 
                 // Local accounts only; this section goes when OmaEdu arrives.
                 ColumnLayout {
                     visible: players.canManage
-                    spacing: theme.space * 2.5
+                    spacing: Theme.Style.spacing.lg
                     Layout.fillWidth: true
-                    SectionLabel { text: qsTr("Players") }
-                    SurfacePanel {
+                    O.SectionHeader { text: qsTr("Players") }
+                    O.Pane {
                         Layout.fillWidth: true
-                        implicitHeight: list.implicitHeight
-                        ColumnLayout {
-                            id: list
-                            anchors.left: parent.left
-                            anchors.right: parent.right
-                            spacing: 0
-                            Repeater {
-                                model: players.list
-                                delegate: ColumnLayout {
-                                    required property var modelData
-                                    required property int index
-                                    spacing: 0
+                        bordered: true
+                        contentPadding: 0
+                        spacing: 0
+                        Repeater {
+                            model: players.list
+                            delegate: ColumnLayout {
+                                required property var modelData
+                                required property int index
+                                spacing: 0
+                                Layout.fillWidth: true
+                                O.Separator { visible: index > 0; Layout.fillWidth: true }
+                                RowLayout {
                                     Layout.fillWidth: true
-                                    Rectangle { visible: index > 0; Layout.fillWidth: true; height: 1; color: theme.divider }
-                                    RowLayout {
+                                    Layout.margins: Theme.Style.spacing.xl
+                                    spacing: Theme.Style.spacing.xl
+                                    PlayerBadge { name: modelData.name; colour: modelData.colour }
+                                    AppText {
+                                        visible: screen.renaming !== modelData.id
+                                        text: modelData.name
+                                        font.bold: true
                                         Layout.fillWidth: true
-                                        Layout.margins: theme.space * 3
-                                        spacing: theme.space * 3
-                                        PlayerBadge { name: modelData.name; colour: modelData.colour }
-                                        AppText {
-                                            visible: screen.renaming !== modelData.id
-                                            text: modelData.name
-                                            font.weight: Font.DemiBold
-                                            Layout.fillWidth: true
-                                        }
-                                        Rectangle {
-                                            visible: screen.renaming === modelData.id
-                                            Layout.fillWidth: true
-                                            implicitHeight: Math.round(theme.fontBody * 2.3)
-                                            radius: theme.radius
-                                            color: theme.controlFill
-                                            border.width: 2
-                                            border.color: theme.accent
-                                            TextInput {
-                                                id: rename
-                                                anchors.fill: parent
-                                                anchors.leftMargin: theme.space * 2.5
-                                                verticalAlignment: TextInput.AlignVCenter
-                                                text: modelData.name
-                                                color: theme.foreground
-                                                font.family: theme.fontFamily
-                                                font.pixelSize: theme.fontBody
-                                                maximumLength: 40
-                                                onVisibleChanged: if (visible) { selectAll(); forceActiveFocus() }
-                                                Keys.onReturnPressed: { players.rename(modelData.id, text); screen.renaming = "" }
-                                                Keys.onEscapePressed: screen.renaming = ""
+                                    }
+                                    O.TextField {
+                                        id: rename
+                                        visible: screen.renaming === modelData.id
+                                        Layout.fillWidth: true
+                                        text: modelData.name
+                                        maximumLength: 40
+                                        onVisibleChanged: if (visible) { selectAll(); forceActiveFocus() }
+                                        Keys.onReturnPressed: { players.rename(modelData.id, text); screen.renaming = "" }
+                                        Keys.onEscapePressed: screen.renaming = ""
+                                    }
+                                    AppText {
+                                        text: qsTr("%n runs", "", players.runCount(modelData.id))
+                                        color: Theme.Color.textDim
+                                        font.pixelSize: Theme.Style.font.bodySmall
+                                    }
+                                    O.Button {
+                                        bordered: true
+                                        text: screen.renaming === modelData.id ? qsTr("Save") : qsTr("Rename")
+                                        onClicked: {
+                                            if (screen.renaming === modelData.id) {
+                                                players.rename(modelData.id, rename.text)
+                                                screen.renaming = ""
+                                            } else {
+                                                screen.renaming = modelData.id
                                             }
                                         }
-                                        AppText {
-                                            text: qsTr("%n runs", "", players.runCount(modelData.id))
-                                            color: theme.muted
-                                            font.pixelSize: theme.fontSmall
-                                        }
-                                        ActionButton {
-                                            text: screen.renaming === modelData.id ? qsTr("Save") : qsTr("Rename")
-                                            onClicked: {
-                                                if (screen.renaming === modelData.id) {
-                                                    players.rename(modelData.id, rename.text)
-                                                    screen.renaming = ""
-                                                } else {
-                                                    screen.renaming = modelData.id
-                                                }
-                                            }
-                                        }
-                                        ActionButton {
-                                            text: qsTr("Remove")
-                                            onClicked: screen.removePlayer(modelData.id, modelData.name, players.runCount(modelData.id))
-                                        }
+                                    }
+                                    O.Button {
+                                        bordered: true
+                                        text: qsTr("Remove")
+                                        onClicked: screen.removePlayer(modelData.id, modelData.name, players.runCount(modelData.id))
                                     }
                                 }
                             }
                         }
                     }
                     RowLayout {
-                        spacing: theme.space * 3
-                        ActionButton { text: qsTr("+ New player"); onClicked: screen.addPlayer() }
-                        AppText { text: qsTr("Names and scores stay on this computer."); color: theme.muted }
+                        spacing: Theme.Style.spacing.xl
+                        O.Button { bordered: true; text: qsTr("+ New player"); onClicked: screen.addPlayer() }
+                        AppText { text: qsTr("Names and scores stay on this computer."); color: Theme.Color.textDim }
                     }
                 }
 
                 ColumnLayout {
-                    spacing: theme.space * 3
+                    spacing: Theme.Style.spacing.md
                     Layout.fillWidth: true
-                    SectionLabel { text: qsTr("Quiz and map") }
-                    RowLayout {
+                    O.SectionHeader { text: qsTr("Quiz and map") }
+                    O.SettingRow {
                         Layout.fillWidth: true
-                        AppText { text: qsTr("Help level"); Layout.fillWidth: true }
-                        SegmentSwitch {
-                            options: [{ key: "soft", label: qsTr("Soft") }, { key: "hard", label: qsTr("Hard") }]
+                        label: qsTr("Help level")
+                        O.ButtonGroup {
+                            focusable: false
+                            options: [{ value: "soft", label: qsTr("Soft") }, { value: "hard", label: qsTr("Hard") }]
                             value: settings.hard ? "hard" : "soft"
-                            onPicked: key => settings.hard = key === "hard"
+                            onChanged: value => settings.hard = value === "hard"
                         }
                     }
-                    RowLayout {
+                    O.SettingRow {
                         Layout.fillWidth: true
-                        AppText { text: qsTr("Open in"); Layout.fillWidth: true }
-                        SegmentSwitch {
-                            options: [{ key: "map", label: qsTr("Map") }, { key: "globe", label: qsTr("Globe") }]
+                        label: qsTr("Open in")
+                        O.ButtonGroup {
+                            focusable: false
+                            options: [{ value: "map", label: qsTr("Map") }, { value: "globe", label: qsTr("Globe") }]
                             value: settings.view
-                            onPicked: key => settings.view = key
+                            onChanged: value => settings.view = value
                         }
                     }
-                    CheckRow {
+                    O.Toggle {
                         Layout.fillWidth: true
-                        text: qsTr("Keep found places marked")
+                        label: qsTr("Keep found places marked")
                         checked: settings.sticky
-                        onToggled: checked => settings.sticky = checked
+                        onClicked: settings.sticky = !settings.sticky
                     }
-                    CheckRow {
+                    O.Toggle {
                         Layout.fillWidth: true
-                        text: qsTr("Show names while exploring")
+                        label: qsTr("Show names while exploring")
                         checked: settings.labels
-                        onToggled: checked => settings.labels = checked
+                        onClicked: settings.labels = !settings.labels
                     }
-                    CheckRow {
+                    O.Toggle {
                         Layout.fillWidth: true
                         enabled: sound.available
-                        opacity: enabled ? 1 : 0.5
-                        text: qsTr("Sounds")
-                        detail: sound.available ? qsTr("Also M, or the speaker in the top bar.") : sound.problem
+                        label: qsTr("Sounds")
+                        description: sound.available ? qsTr("Also M, or the speaker in the top bar.") : sound.problem
                         checked: settings.sound && sound.available
-                        onToggled: checked => settings.sound = checked
+                        onClicked: settings.sound = !settings.sound
                     }
                 }
             }
@@ -171,25 +157,24 @@ Rectangle {
                 Layout.fillWidth: true
                 Layout.preferredWidth: 1
                 Layout.alignment: Qt.AlignTop
-                Layout.topMargin: screen.width < 1000 ? 0 : theme.fontDisplay * 1.6 + theme.space * 7
-                spacing: theme.space * 7
+                Layout.topMargin: screen.width < 1000 ? 0 : Theme.Style.font.display * 1.6 + Theme.Style.spacing.panelGap * 1.5
+                spacing: Theme.Style.spacing.panelGap * 1.5
 
                 ColumnLayout {
-                    spacing: theme.space * 3
+                    spacing: Theme.Style.spacing.xl
                     Layout.fillWidth: true
-                    SectionLabel { text: qsTr("Map style") }
+                    O.SectionHeader { text: qsTr("Map style") }
                     AppText {
                         Layout.fillWidth: true
                         text: qsTr("Change the style of the map and globe views.")
-                        color: theme.muted
+                        color: Theme.Color.textDim
                         wrapMode: Text.WordWrap
                         elide: Text.ElideNone
-                        lineHeight: 1.3
                     }
                     GridLayout {
                         Layout.fillWidth: true
                         columns: 3
-                        columnSpacing: theme.space * 3
+                        columnSpacing: Theme.Style.spacing.xl
                         Repeater {
                             model: [
                                 { key: "map", name: qsTr("Map"), detail: qsTr("Atlas colours") },
@@ -202,18 +187,18 @@ Rectangle {
                                 readonly property bool selected: settings.mapStyle === modelData.key
                                 Layout.fillWidth: true
                                 Layout.preferredWidth: 1
-                                spacing: theme.space * 1.5
+                                spacing: Theme.Style.spacing.md
 
+                                // A live preview, so Theme shows the theme in use now.
                                 Rectangle {
                                     Layout.fillWidth: true
                                     Layout.preferredHeight: Math.round(width * 0.56)
-                                    radius: theme.radius
-                                    color: theme.ocean
+                                    radius: Theme.Style.cornerRadius
+                                    color: MapPalette.ocean
                                     clip: true
                                     border.width: card.selected ? 2 : 1
-                                    border.color: card.selected ? theme.accent : theme.divider
+                                    border.color: card.selected ? Theme.Color.accent : Theme.Color.track
 
-                                    // A live preview, so Theme shows the theme in use now.
                                     Loader {
                                         anchors.fill: parent
                                         anchors.margins: parent.border.width
@@ -244,68 +229,48 @@ Rectangle {
                                     Accessible.name: card.modelData.name
                                     Accessible.checked: card.selected
                                 }
-                                AppText { text: card.modelData.name; font.weight: card.selected ? Font.DemiBold : Font.Normal }
-                                AppText { text: card.modelData.detail; color: theme.muted; font.pixelSize: theme.fontSmall }
+                                AppText { text: card.modelData.name; font.bold: card.selected }
+                                AppText { text: card.modelData.detail; color: Theme.Color.textDim; font.pixelSize: Theme.Style.font.bodySmall }
                             }
                         }
                     }
                 }
 
-                Rectangle {
+                O.Pane {
                     Layout.fillWidth: true
-                    implicitHeight: omaedu.implicitHeight + theme.space * 10
-                    radius: theme.radius
-                    color: "transparent"
-                    border.width: 1
-                    border.color: theme.divider
-                    ColumnLayout {
-                        id: omaedu
-                        anchors.fill: parent
-                        anchors.margins: theme.space * 5
-                        spacing: theme.space * 2.5
-                        RowLayout {
-                            spacing: theme.space * 2.5
-                            AppText { text: "OmaEdu"; font.pixelSize: theme.fontTitle; font.weight: Font.DemiBold }
-                            Rectangle {
-                                implicitWidth: later.implicitWidth + theme.space * 3
-                                implicitHeight: later.implicitHeight + theme.space
-                                radius: theme.radiusSmall
-                                color: theme.selectedFill
-                                AppText { id: later; anchors.centerIn: parent; text: qsTr("Later"); font.pixelSize: theme.fontCaption }
-                            }
-                        }
-                        AppText {
-                            Layout.fillWidth: true
-                            text: qsTr("Not connected. When the OmaEdu hub arrives, profiles, experience points and mastery move there, and the players above can be moved across or removed.")
-                            color: theme.muted
-                            wrapMode: Text.WordWrap
-                            elide: Text.ElideNone
-                            lineHeight: 1.3
-                        }
+                    bordered: true
+                    title: "OmaEdu"
+                    actions: [ O.Badge { text: qsTr("Later") } ]
+                    AppText {
+                        Layout.fillWidth: true
+                        text: qsTr("Not connected. When the OmaEdu hub arrives, profiles, experience points and mastery move there, and the players above can be moved across or removed.")
+                        color: Theme.Color.textDim
+                        wrapMode: Text.WordWrap
+                        elide: Text.ElideNone
                     }
                 }
 
                 ColumnLayout {
-                    spacing: theme.space * 2
+                    spacing: Theme.Style.spacing.md
                     Layout.fillWidth: true
-                    SectionLabel { text: qsTr("About") }
+                    O.SectionHeader { text: qsTr("About") }
                     AppText { text: qsTr("Where in the World %1").arg(app.version) }
                     AppText {
                         Layout.fillWidth: true
-                        text: qsTr("Map data from Natural Earth. Country facts from mledoze/countries (ODbL). Flags from flag-icons (MIT). Satellite imagery from NASA Blue Marble.")
-                        color: theme.muted
-                        font.pixelSize: theme.fontSmall
+                        text: qsTr("Map data from Natural Earth. Country facts from mledoze/countries (ODbL). Flags from flag-icons (MIT). Satellite imagery from NASA Blue Marble. Interface from Omarchy UI.")
+                        color: Theme.Color.textDim
+                        font.pixelSize: Theme.Style.font.bodySmall
                         wrapMode: Text.WordWrap
                         elide: Text.ElideNone
                     }
                     Row {
-                        spacing: theme.space * 1.5
-                        Layout.topMargin: theme.space * 2
-                        AppText { text: qsTr("Made with"); color: theme.muted }
-                        AppText { text: "\u2665"; color: "#e5484d"; Accessible.name: qsTr("love") }
+                        spacing: Theme.Style.spacing.md
+                        Layout.topMargin: Theme.Style.spacing.md
+                        AppText { text: qsTr("Made with"); color: Theme.Color.textDim }
+                        AppText { text: "♥"; color: Theme.Color.urgent; Accessible.name: qsTr("love") }
                         AppText {
                             text: "think3.co"
-                            color: theme.accent
+                            color: Theme.Color.accent
                             font.underline: linkMouse.containsMouse
                             Accessible.role: Accessible.Link
                             Accessible.name: "think3.co"

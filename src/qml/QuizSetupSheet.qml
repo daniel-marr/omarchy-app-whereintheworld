@@ -1,5 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
+import Omarchy.Theme as Theme
+import Omarchy.Ui as O
 
 // New quiz: who, where, what to find, how much help, map or globe. Every
 // choice starts from the last quiz played, so Enter replays it.
@@ -34,222 +36,171 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        color: Qt.alpha(theme.background, 0.72)
+        color: Theme.Color.scrim
         MouseArea { anchors.fill: parent; onClicked: sheet.cancel() }
     }
 
-    SurfacePanel {
+    // Clicks on the card don't fall through to the scrim.
+    MouseArea { anchors.fill: panel }
+
+    O.Card {
         id: panel
-        width: Math.min(660, sheet.width - theme.space * 8)
-        height: Math.min(form.implicitHeight + theme.space * 14, sheet.height - theme.space * 8)
+        width: Math.min(660, sheet.width - Theme.Style.spacing.huge * 2)
         anchors.centerIn: parent
         focus: true
         Keys.onReturnPressed: sheet.begin()
         Keys.onEnterPressed: sheet.begin()
         Keys.onEscapePressed: sheet.cancel()
-        MouseArea { anchors.fill: parent }
 
-        Flickable {
-            anchors.fill: parent
-            anchors.margins: theme.space * 7
-            contentHeight: form.implicitHeight
-            clip: true
-            boundsBehavior: Flickable.StopAtBounds
+        // Small windows scroll the form rather than clip it.
+        O.ScrollArea {
+            Layout.fillWidth: true
+            maxHeight: sheet.height - Theme.Style.spacing.huge * 2 - Theme.Style.spacing.panelPadding * 2
 
             ColumnLayout {
-                id: form
-                width: parent.width
-                spacing: theme.space * 5.5
+                width: parent.width - Theme.Style.spacing.xxxl
+                spacing: Theme.Style.spacing.panelGap
 
-                AppText {
-                    text: qsTr("New quiz")
-                    font.pixelSize: theme.fontDisplay
-                    font.weight: Font.Bold
-                }
+        O.Heading { level: "display"; text: qsTr("New quiz"); Layout.fillWidth: true }
 
-                ColumnLayout {
-                    spacing: theme.space * 2
-                    Layout.fillWidth: true
-                    visible: players.list.length > 1 || players.canManage
-                    SectionLabel { text: qsTr("Who is playing") }
-                    Flow {
-                        Layout.fillWidth: true
-                        spacing: theme.space * 2
-                        Repeater {
-                            model: players.list
-                            delegate: ActionButton {
-                                required property var modelData
-                                active: modelData.id === players.currentId
-                                text: modelData.name
-                                textColor: "transparent"
-                                implicitWidth: who.implicitWidth + theme.space * 5
-                                onClicked: players.setCurrent(modelData.id)
-                                Row {
-                                    id: who
-                                    anchors.centerIn: parent
-                                    spacing: theme.space * 2
-                                    PlayerBadge { name: modelData.name; colour: modelData.colour; anchors.verticalCenter: parent.verticalCenter }
-                                    AppText {
-                                        text: modelData.name
-                                        font.weight: modelData.id === players.currentId ? Font.DemiBold : Font.Normal
-                                        anchors.verticalCenter: parent.verticalCenter
-                                    }
-                                }
-                            }
-                        }
-                        ActionButton {
-                            variant: "ghost"
-                            text: qsTr("+ New player")
-                            textColor: theme.muted
-                            border.width: 1
-                            border.color: theme.divider
-                            onClicked: sheet.addPlayer()
+        ColumnLayout {
+            spacing: Theme.Style.spacing.md
+            Layout.fillWidth: true
+            visible: players.list.length > 1 || players.canManage
+            O.SectionHeader { text: qsTr("Who is playing") }
+            Flow {
+                Layout.fillWidth: true
+                spacing: Theme.Style.spacing.md
+                Repeater {
+                    model: players.list
+                    delegate: Row {
+                        required property var modelData
+                        spacing: Theme.Style.spacing.sm
+                        PlayerBadge { name: modelData.name; colour: modelData.colour; anchors.verticalCenter: parent.verticalCenter }
+                        O.Button {
+                            bordered: true
+                            selected: modelData.id === players.currentId
+                            text: modelData.name
+                            onClicked: players.setCurrent(modelData.id)
                         }
                     }
                 }
+                O.Button {
+                    bordered: true
+                    text: qsTr("+ New player")
+                    onClicked: sheet.addPlayer()
+                }
+            }
+        }
 
-                ColumnLayout {
-                    spacing: theme.space * 2
-                    Layout.fillWidth: true
-                    SectionLabel { text: qsTr("Where") }
-                    GridLayout {
-                        Layout.fillWidth: true
-                        columns: sheet.width < 640 ? 2 : 4
-                        columnSpacing: theme.space * 2
-                        rowSpacing: theme.space * 2
-                        Repeater {
-                            model: app.namesRevision >= 0 ? app.regions() : []
-                            delegate: ActionButton {
-                                required property var modelData
-                                Layout.fillWidth: true
-                                text: modelData.name
-                                active: modelData.key === sheet.region
-                                onClicked: sheet.region = modelData.key
-                            }
-                        }
+        ColumnLayout {
+            spacing: Theme.Style.spacing.md
+            Layout.fillWidth: true
+            O.SectionHeader { text: qsTr("Where") }
+            Flow {
+                Layout.fillWidth: true
+                spacing: Theme.Style.spacing.md
+                Repeater {
+                    model: app.namesRevision >= 0 ? app.regions() : []
+                    delegate: O.Button {
+                        required property var modelData
+                        bordered: true
+                        text: modelData.name
+                        selected: modelData.key === sheet.region
+                        onClicked: sheet.region = modelData.key
                     }
                 }
+            }
+        }
 
-                ColumnLayout {
-                    visible: sheet.region !== "water"
-                    spacing: theme.space * 2
-                    Layout.fillWidth: true
-                    SectionLabel { text: qsTr("Find by") }
-                    GridLayout {
-                        Layout.fillWidth: true
-                        columns: sheet.width < 640 ? 2 : 4
-                        columnSpacing: theme.space * 2
-                        rowSpacing: theme.space * 2
-                        Repeater {
-                            model: [
-                                { key: "country", label: qsTr("Country name") },
-                                { key: "capital", label: qsTr("Capital") },
-                                { key: "flag", label: qsTr("Flag") },
-                                { key: "currency-find", label: qsTr("Currency") }
-                            ]
-                            delegate: ActionButton {
-                                required property var modelData
-                                Layout.fillWidth: true
-                                text: modelData.label
-                                active: modelData.key === sheet.prompt || (modelData.key === "currency-find" && sheet.currency)
-                                onClicked: sheet.prompt = modelData.key
-                            }
-                        }
-                    }
-                    GridLayout {
-                        visible: sheet.currency
-                        Layout.fillWidth: true
-                        columns: 2
-                        columnSpacing: theme.space * 2
-                        ActionButton {
-                            Layout.fillWidth: true
-                            Layout.preferredWidth: 1
-                            alignLeft: true
-                            text: qsTr("Find the country")
-                            detail: qsTr("Given a currency, click a country that uses it.")
-                            active: sheet.prompt === "currency-find"
-                            onClicked: sheet.prompt = "currency-find"
-                        }
-                        ActionButton {
-                            Layout.fillWidth: true
-                            Layout.preferredWidth: 1
-                            alignLeft: true
-                            text: qsTr("Name the currency")
-                            detail: qsTr("Given a country, pick its currency from four.")
-                            active: sheet.prompt === "currency-pick"
-                            onClicked: sheet.prompt = "currency-pick"
-                        }
+        ColumnLayout {
+            visible: sheet.region !== "water"
+            spacing: Theme.Style.spacing.md
+            Layout.fillWidth: true
+            O.SectionHeader { text: qsTr("Find by") }
+            Flow {
+                Layout.fillWidth: true
+                spacing: Theme.Style.spacing.md
+                Repeater {
+                    model: [
+                        { key: "country", label: qsTr("Country name") },
+                        { key: "capital", label: qsTr("Capital") },
+                        { key: "flag", label: qsTr("Flag") },
+                        { key: "currency-find", label: qsTr("Currency") }
+                    ]
+                    delegate: O.Button {
+                        required property var modelData
+                        bordered: true
+                        text: modelData.label
+                        selected: modelData.key === sheet.prompt || (modelData.key === "currency-find" && sheet.currency)
+                        onClicked: sheet.prompt = modelData.key
                     }
                 }
+            }
+            O.RadioGroup {
+                visible: sheet.currency
+                Layout.fillWidth: true
+                options: [
+                    { value: "currency-find", label: qsTr("Find the country"), description: qsTr("Given a currency, click a country that uses it.") },
+                    { value: "currency-pick", label: qsTr("Name the currency"), description: qsTr("Given a country, pick its currency from four.") }
+                ]
+                value: sheet.prompt
+                onChanged: value => sheet.prompt = value
+            }
+        }
 
-                GridLayout {
-                    Layout.fillWidth: true
-                    columns: 2
-                    columnSpacing: theme.space * 2
-                    ActionButton {
-                        id: soft
-                        Layout.fillWidth: true
-                        Layout.preferredWidth: 1
-                        Layout.preferredHeight: Math.max(soft.implicitHeight, hardButton.implicitHeight)
-                        alignLeft: true
-                        text: qsTr("Soft")
-                        detail: qsTr("Hints when you ask. The answer lights up after two misses.")
-                        active: !sheet.hard
-                        onClicked: sheet.hard = false
-                    }
-                    ActionButton {
-                        id: hardButton
-                        Layout.fillWidth: true
-                        Layout.preferredWidth: 1
-                        Layout.preferredHeight: Math.max(soft.implicitHeight, hardButton.implicitHeight)
-                        alignLeft: true
-                        text: qsTr("Hard")
-                        detail: qsTr("No hints, no reveal. Counts towards mastery.")
-                        active: sheet.hard
-                        onClicked: sheet.hard = true
-                    }
-                }
+        O.RadioGroup {
+            Layout.fillWidth: true
+            options: [
+                { value: "soft", label: qsTr("Soft"), description: qsTr("Hints when you ask. The answer lights up after two misses.") },
+                { value: "hard", label: qsTr("Hard"), description: qsTr("No hints, no reveal. Counts towards mastery.") }
+            ]
+            value: sheet.hard ? "hard" : "soft"
+            onChanged: value => sheet.hard = value === "hard"
+        }
 
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: theme.space * 4
-                    CheckRow {
-                        Layout.fillWidth: true
-                        visible: sheet.prompt !== "currency-pick" || sheet.region === "water"
-                        text: qsTr("Keep found places marked")
-                        checked: sheet.sticky
-                        onToggled: checked => sheet.sticky = checked
-                    }
-                    Item { Layout.fillWidth: true; visible: sheet.prompt === "currency-pick" && sheet.region !== "water" }
-                    AppText { text: qsTr("Play on"); color: theme.muted }
-                    SegmentSwitch {
-                        options: [{ key: "map", label: qsTr("Map") }, { key: "globe", label: qsTr("Globe") }]
-                        value: sheet.view
-                        onPicked: key => sheet.view = key
-                    }
-                }
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: Theme.Style.spacing.xxxl
+            O.Checkbox {
+                Layout.fillWidth: true
+                visible: sheet.prompt !== "currency-pick" || sheet.region === "water"
+                label: qsTr("Keep found places marked")
+                checked: sheet.sticky
+                onToggled: sheet.sticky = !sheet.sticky
+            }
+            Item { Layout.fillWidth: true; visible: sheet.prompt === "currency-pick" && sheet.region !== "water" }
+            AppText { text: qsTr("Play on"); color: Theme.Color.textDim }
+            O.ButtonGroup {
+                focusable: false
+                options: [{ value: "map", label: qsTr("Map") }, { value: "globe", label: qsTr("Globe") }]
+                value: sheet.view
+                onChanged: value => sheet.view = value
+            }
+        }
 
-                Rectangle { Layout.fillWidth: true; height: 1; color: theme.divider }
+        O.Separator { Layout.fillWidth: true }
 
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: theme.space * 2.5
-                    AppText {
-                        Layout.fillWidth: true
-                        text: sheet.region === "water" ? qsTr("%n oceans and seas", "", sheet.count)
-                            : sheet.prompt === "currency-find" ? qsTr("%n currencies", "", sheet.count)
-                            : qsTr("%n countries", "", sheet.count)
-                        color: theme.muted
-                    }
-                    ActionButton { text: qsTr("Cancel"); key: "Esc"; onClicked: sheet.cancel() }
-                    ActionButton {
-                        variant: "primary"
-                        text: qsTr("Start")
-                        key: "Enter"
-                        enabled: sheet.count > 0 && players.list.length > 0
-                        onClicked: sheet.begin()
-                    }
-                }
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: Theme.Style.spacing.lg
+            AppText {
+                Layout.fillWidth: true
+                text: sheet.region === "water" ? qsTr("%n oceans and seas", "", sheet.count)
+                    : sheet.prompt === "currency-find" ? qsTr("%n currencies", "", sheet.count)
+                    : qsTr("%n countries", "", sheet.count)
+                color: Theme.Color.textDim
+            }
+            O.Button { bordered: true; text: qsTr("Cancel"); tooltipText: qsTr("Cancel (Esc)"); onClicked: sheet.cancel() }
+            O.Button {
+                bordered: true
+                selected: true
+                text: qsTr("Start")
+                tooltipText: qsTr("Start (Enter)")
+                enabled: sheet.count > 0 && players.list.length > 0
+                onClicked: sheet.begin()
+            }
+        }
             }
         }
     }

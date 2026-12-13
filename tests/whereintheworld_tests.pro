@@ -7,8 +7,8 @@ INCLUDEPATH += ../src
 
 HEADERS += ../src/app.h ../src/geodata.h ../src/hints.h ../src/localplayers.h ../src/mapitem.h ../src/players.h \
     ../src/projection.h ../src/quizsession.h ../src/records.h ../src/settings.h ../src/sound.h ../src/store.h \
-    ../src/theme.h ../src/translator.h
+    ../src/translator.h
 SOURCES += whereintheworld_tests.cpp ../src/app.cpp ../src/geodata.cpp ../src/hints.cpp ../src/localplayers.cpp \
     ../src/mapitem.cpp ../src/projection.cpp ../src/quizsession.cpp ../src/settings.cpp ../src/sound.cpp \
-    ../src/store.cpp ../src/theme.cpp ../src/translator.cpp
+    ../src/store.cpp ../src/translator.cpp
 RESOURCES += ../src/data.qrc

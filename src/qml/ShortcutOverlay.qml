@@ -1,7 +1,9 @@
 import QtQuick
 import QtQuick.Layouts
+import Omarchy.Theme as Theme
+import Omarchy.Ui as O
 
-// Every shortcut, on ?.
+// Every shortcut, on ?. The kit's ShortcutSheet on a Card, over a scrim.
 Item {
     id: root
     signal closed()
@@ -19,7 +21,8 @@ Item {
             ["Space", qsTr("Start a quiz")],
             ["1 – 8", qsTr("Pick a region")],
             ["L", qsTr("Names on or off")],
-            ["+ −", qsTr("Zoom in and out")],
+            ["+", qsTr("Zoom in")],
+            ["-", qsTr("Zoom out")],
             ["0", qsTr("Reset the view")],
             ["← ↑ → ↓", qsTr("Pan the map or spin the globe")]
         ] },
@@ -36,61 +39,24 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        color: Qt.alpha(theme.background, 0.78)
+        color: Theme.Color.scrim
         MouseArea { anchors.fill: parent; onClicked: root.closed() }
     }
 
-    SurfacePanel {
+    // Clicks on the card don't fall through to the scrim.
+    MouseArea { anchors.fill: card }
+
+    O.Card {
+        id: card
         anchors.centerIn: parent
-        width: Math.min(820, root.width - theme.space * 8)
-        height: Math.min(body.implicitHeight + theme.space * 14, root.height - theme.space * 8)
-        MouseArea { anchors.fill: parent }
+        width: Math.min(820, root.width - Theme.Style.spacing.huge * 2)
 
-        Flickable {
-            anchors.fill: parent
-            anchors.margins: theme.space * 7
-            contentHeight: body.implicitHeight
-            clip: true
+        O.Heading { level: "display"; text: qsTr("Keyboard shortcuts"); Layout.fillWidth: true }
 
-            ColumnLayout {
-                id: body
-                width: parent.width
-                spacing: theme.space * 5
-
-                AppText { text: qsTr("Keyboard shortcuts"); font.pixelSize: theme.fontDisplay; font.weight: Font.Bold }
-
-                GridLayout {
-                    columns: root.width < 760 ? 1 : 2
-                    columnSpacing: theme.space * 10
-                    rowSpacing: theme.space * 6
-                    Layout.fillWidth: true
-
-                    Repeater {
-                        model: root.groups
-                        delegate: ColumnLayout {
-                            required property var modelData
-                            spacing: theme.space * 2.5
-                            Layout.fillWidth: true
-                            Layout.alignment: Qt.AlignTop
-                            SectionLabel { text: modelData.title }
-                            Repeater {
-                                model: modelData.keys
-                                delegate: RowLayout {
-                                    required property var modelData
-                                    spacing: theme.space * 3
-                                    Layout.fillWidth: true
-                                    Item {
-                                        Layout.preferredWidth: theme.fontBody * 6
-                                        implicitHeight: cap.implicitHeight
-                                        KeyCap { id: cap; text: modelData[0] }
-                                    }
-                                    AppText { text: modelData[1]; Layout.fillWidth: true }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+        O.ShortcutSheet {
+            groups: root.groups
+            columns: root.width < 760 ? 1 : 2
+            Layout.fillWidth: true
         }
     }
 }

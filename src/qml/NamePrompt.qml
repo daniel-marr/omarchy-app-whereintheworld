@@ -1,5 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
+import Omarchy.Theme as Theme
+import Omarchy.Ui as O
 
 // Asks for a player's name: on first launch, and for "New player".
 Item {
@@ -24,81 +26,58 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        color: root.firstRun ? theme.background : Qt.alpha(theme.background, 0.72)
+        color: root.firstRun ? Theme.Color.background : Theme.Color.scrim
         MouseArea { anchors.fill: parent; onClicked: if (!root.firstRun) root.done() }
     }
 
-    SurfacePanel {
+    // Clicks on the card don't fall through to the scrim.
+    MouseArea { anchors.fill: card }
+
+    O.Card {
+        id: card
         anchors.centerIn: parent
-        width: Math.min(460, root.width - theme.space * 8)
-        height: body.implicitHeight + theme.space * 14
-        MouseArea { anchors.fill: parent }
+        width: Math.min(460, root.width - Theme.Style.spacing.huge * 2)
 
-        ColumnLayout {
-            id: body
-            anchors.fill: parent
-            anchors.margins: theme.space * 7
-            spacing: theme.space * 4
-
-            AppText {
-                text: root.firstRun ? qsTr("Who's playing?") : qsTr("New player")
-                font.pixelSize: theme.fontDisplay
-                font.weight: Font.Bold
+        O.Heading {
+            level: "display"
+            text: root.firstRun ? qsTr("Who's playing?") : qsTr("New player")
+            Layout.fillWidth: true
+        }
+        AppText {
+            Layout.fillWidth: true
+            text: root.firstRun ? qsTr("Scores are kept per player, on this computer. You can add more players later.")
+                                : qsTr("Scores are kept per player, on this computer.")
+            color: Theme.Color.textDim
+            wrapMode: Text.WordWrap
+            elide: Text.ElideNone
+        }
+        O.TextField {
+            id: field
+            Layout.fillWidth: true
+            placeholderText: qsTr("Name")
+            maximumLength: 40
+            Accessible.name: qsTr("Name")
+            Keys.onReturnPressed: root.submit()
+            Keys.onEnterPressed: root.submit()
+            Keys.onEscapePressed: if (!root.firstRun) root.done()
+        }
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: Theme.Style.spacing.lg
+            Item { Layout.fillWidth: true }
+            O.Button {
+                visible: !root.firstRun
+                bordered: true
+                text: qsTr("Cancel")
+                tooltipText: qsTr("Cancel (Esc)")
+                onClicked: root.done()
             }
-            AppText {
-                Layout.fillWidth: true
-                text: root.firstRun ? qsTr("Scores are kept per player, on this computer. You can add more players later.")
-                                    : qsTr("Scores are kept per player, on this computer.")
-                color: theme.muted
-                wrapMode: Text.WordWrap
-                elide: Text.ElideNone
-            }
-            Rectangle {
-                Layout.fillWidth: true
-                implicitHeight: Math.round(theme.fontBody * 2.8)
-                radius: theme.radius
-                color: theme.controlFill
-                border.width: field.activeFocus ? 2 : theme.controlBorderWidth
-                border.color: field.activeFocus ? theme.accent : theme.controlBorder
-                TextInput {
-                    id: field
-                    anchors.fill: parent
-                    anchors.leftMargin: theme.space * 3
-                    anchors.rightMargin: theme.space * 3
-                    verticalAlignment: TextInput.AlignVCenter
-                    color: theme.foreground
-                    selectionColor: theme.accent
-                    selectedTextColor: theme.accentForeground
-                    font.family: theme.fontFamily
-                    font.pixelSize: theme.fontTitle
-                    maximumLength: 40
-                    Accessible.role: Accessible.EditableText
-                    Accessible.name: qsTr("Name")
-                    Keys.onReturnPressed: root.submit()
-                    Keys.onEnterPressed: root.submit()
-                    Keys.onEscapePressed: if (!root.firstRun) root.done()
-                    AppText {
-                        anchors.fill: parent
-                        verticalAlignment: Text.AlignVCenter
-                        visible: !field.text.length
-                        text: qsTr("Name")
-                        color: theme.muted
-                        font.pixelSize: theme.fontTitle
-                    }
-                }
-            }
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: theme.space * 2.5
-                Item { Layout.fillWidth: true }
-                ActionButton { visible: !root.firstRun; text: qsTr("Cancel"); key: "Esc"; onClicked: root.done() }
-                ActionButton {
-                    variant: "primary"
-                    text: root.firstRun ? qsTr("Start exploring") : qsTr("Add")
-                    key: "Enter"
-                    enabled: field.text.trim() !== ""
-                    onClicked: root.submit()
-                }
+            O.Button {
+                bordered: true
+                selected: true
+                text: root.firstRun ? qsTr("Start exploring") : qsTr("Add")
+                enabled: field.text.trim() !== ""
+                onClicked: root.submit()
             }
         }
     }

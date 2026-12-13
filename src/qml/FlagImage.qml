@@ -1,4 +1,5 @@
 import QtQuick
+import Omarchy.Theme as Theme
 
 // A flag at 4:3, with a hairline so white flags don't vanish on light themes.
 Rectangle {
@@ -7,10 +8,10 @@ Rectangle {
 
     width: flagWidth
     height: Math.round(flagWidth * 3 / 4)
-    radius: theme.radiusSmall
+    radius: Math.min(4, Theme.Style.cornerRadius)
     color: "transparent"
     border.width: 1
-    border.color: theme.divider
+    border.color: Theme.Color.track
     clip: true
 
     Image {

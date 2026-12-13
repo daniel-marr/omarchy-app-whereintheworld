@@ -1,13 +1,14 @@
 import QtQuick
 import QtQuick.Layouts
+import Omarchy.Theme as Theme
 
 // A big title that wraps between words and, when one word is too wide for
 // the space it has (Turkmenistan on a narrow card), shrinks just enough for
 // that word to fit instead of running past the edge.
 AppText {
     id: title
-    property int fullSize: theme.fontDisplay
-    property int smallestSize: theme.fontTitle
+    property int fullSize: Theme.Style.font.display
+    property int smallestSize: Theme.Style.font.title
     readonly property string longestWord: text.split(/[\s‐-]+/).reduce((a, b) => b.length > a.length ? b : a, "")
 
     TextMetrics {
