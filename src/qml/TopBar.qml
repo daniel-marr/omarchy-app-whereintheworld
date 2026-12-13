@@ -18,6 +18,7 @@ Rectangle {
 
     readonly property bool compact: width < 1000
     readonly property var pages: ["explore", "quiz", "history"]
+    readonly property int pageIndex: pages.indexOf(page === "results" ? "quiz" : page)
 
     height: Theme.Style.space(44)
     color: Theme.Color.background
@@ -55,16 +56,14 @@ Rectangle {
         O.Tabs {
             id: tabs
             model: [qsTr("Explore"), qsTr("Quiz"), qsTr("History")]
-            onActivated: index => bar.navigate(bar.pages[index])
-
-            // Tabs assigns currentIndex itself on a click, which would break a
-            // plain binding; this one is restored whenever the page changes, so
-            // the Quiz tab can be clicked again after a quiz is quit.
-            Binding {
-                target: tabs
-                property: "currentIndex"
-                value: bar.pages.indexOf(bar.page === "results" ? "quiz" : bar.page)
-                restoreMode: Binding.RestoreNone
+            currentIndex: bar.pageIndex
+            // Tabs assigns currentIndex itself when one is picked. Quiz opens a
+            // sheet over Explore rather than changing page, so the selection
+            // is handed back to the page every time; otherwise Quiz would stay
+            // selected after the sheet is cancelled and could not be picked again.
+            onActivated: index => {
+                bar.navigate(bar.pages[index])
+                tabs.currentIndex = Qt.binding(() => bar.pageIndex)
             }
         }
 
