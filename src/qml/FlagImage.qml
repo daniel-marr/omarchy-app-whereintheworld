@@ -8,7 +8,7 @@ Rectangle {
 
     width: flagWidth
     height: Math.round(flagWidth * 3 / 4)
-    radius: Math.min(4, Theme.Style.cornerRadius)
+    radius: Math.min(height / 2, Theme.Style.cornerRadius)
     color: "transparent"
     border.width: 1
     border.color: Theme.Color.track

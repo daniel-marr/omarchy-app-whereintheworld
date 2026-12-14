@@ -101,7 +101,7 @@ O.Card {
         Rectangle {
             width: Theme.Style.font.body * 0.9
             height: width
-            radius: Math.min(3, Theme.Style.cornerRadius)
+            radius: Math.min(width / 2, Theme.Style.cornerRadius)
             color: quiz && quiz.feedback === "right" ? MapPalette.right : MapPalette.wrong
             Layout.alignment: Qt.AlignTop
             Layout.topMargin: Theme.Style.spacing.xs
