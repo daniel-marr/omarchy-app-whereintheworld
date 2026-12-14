@@ -1,0 +1,21 @@
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    steps:
+      - name: Install Qt
+        run: pacman -Syu --noconfirm --needed git qt6-base qt6-declarative qt6-svg
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - name: Build
+        run: bin/build
+      - name: Test
+        run: bin/test

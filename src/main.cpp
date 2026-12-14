@@ -15,6 +15,7 @@
 
 #include "app.h"
 #include "geodata.h"
+#include "install.h"
 #include "localplayers.h"
 #include "mapitem.h"
 #include "settings.h"
@@ -29,6 +30,17 @@ const QStringList kPrompts = {"country", "capital", "flag", "currency-find", "cu
 }
 
 int main(int argc, char *argv[]) {
+    // --install and --uninstall need no window or display: answer them
+    // before a GUI application exists.
+    for (int i = 1; i < argc; ++i) {
+        const QByteArray arg = argv[i];
+        if (arg == "--install" || arg == "--uninstall") {
+            QCoreApplication core(argc, argv);
+            core.setApplicationVersion(QStringLiteral(APP_VERSION));
+            return arg == "--install" ? Install::install() : Install::uninstall();
+        }
+    }
+
     // Multisampling smooths the edges of the map's triangles.
     QSurfaceFormat format = QSurfaceFormat::defaultFormat();
     format.setSamples(4);
@@ -36,7 +48,7 @@ int main(int argc, char *argv[]) {
 
     QGuiApplication application(argc, argv);
     application.setApplicationName("whereintheworld");
-    application.setApplicationVersion("0.1.0");
+    application.setApplicationVersion(QStringLiteral(APP_VERSION));
     // Matches the window to whereintheworld.desktop, so the compositor
     // (Wayland app_id) and the launcher pick up the installed icon.
     application.setDesktopFileName("whereintheworld");
@@ -50,7 +62,9 @@ int main(int argc, char *argv[]) {
     QCommandLineOption prompt("prompt", "What the quiz asks for: " + kPrompts.join(", ") + ".", "prompt", "country");
     QCommandLineOption hard("hard", "No hints and no reveal.");
     QCommandLineOption globe("globe", "Play on the globe.");
-    parser.addOptions({region, prompt, hard, globe});
+    QCommandLineOption install("install", "Install to ~/.local/bin and add to the app launcher, with the icon.");
+    QCommandLineOption uninstall("uninstall", "Remove what --install added. Players, scores and settings are kept.");
+    parser.addOptions({region, prompt, hard, globe, install, uninstall});
     parser.process(application);
 
     QVariantMap startup;

@@ -1,0 +1,8 @@
+<RCC>
+    <qresource prefix="/install">
+        <file alias="whereintheworld.desktop">../share/whereintheworld.desktop</file>
+        <file alias="whereintheworld.svg">../share/whereintheworld.svg</file>
+        <file alias="papercraft.svg.tpl">../share/whereintheworld.svg.tpl</file>
+        <file alias="arcade.svg.tpl">../share/whereintheworld-arcade.svg.tpl</file>
+    </qresource>
+</RCC>

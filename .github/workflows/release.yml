@@ -1,0 +1,50 @@
+name: Release
+
+# Push a tag such as v0.1.0-alpha.2 to build, test and publish that version.
+# The tag must match the VERSION file. The release notes are that version's
+# section of CHANGELOG.md.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    steps:
+      - name: Install Qt and tools
+        run: pacman -Syu --noconfirm --needed git github-cli qt6-base qt6-declarative qt6-svg
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - name: Check the tag matches VERSION
+        run: |
+          version=$(cat VERSION)
+          [ "${GITHUB_REF_NAME}" = "v${version}" ] || { echo "Tag ${GITHUB_REF_NAME} but VERSION says ${version}"; exit 1; }
+      - name: Build
+        run: bin/build
+      - name: Test
+        run: bin/test
+      - name: Package
+        run: |
+          mkdir dist
+          cp build/whereintheworld dist/whereintheworld-x86_64
+          strip dist/whereintheworld-x86_64
+          (cd dist && sha256sum whereintheworld-x86_64 > whereintheworld-x86_64.sha256)
+          ./dist/whereintheworld-x86_64 --version
+      - name: Release notes
+        run: |
+          awk -v v="$(cat VERSION)" '
+            /^## / { if (found) exit; if (index($0, v)) { found = 1; next } }
+            found' CHANGELOG.md > notes.md
+          [ -s notes.md ] || { echo "CHANGELOG.md has no section for $(cat VERSION)"; exit 1; }
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          gh release create "$GITHUB_REF_NAME" dist/whereintheworld-x86_64 dist/whereintheworld-x86_64.sha256 \
+            --title "Where in the World $(cat VERSION)" --notes-file notes.md

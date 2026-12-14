@@ -32,6 +32,40 @@ overseas region of France on South America's mainland, is asked too. Other
 territories such as Greenland and Puerto Rico are on the map and in Explore,
 but never asked.
 
+> **Alpha.** Where in the World is an early public release: everything below
+> works, and rough edges are expected. Please
+> [report anything odd](https://github.com/daniel-marr/omarchy-app-whereintheworld/issues),
+> including wrong map data.
+
+## Install
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/daniel-marr/omarchy-app-whereintheworld/main/install.sh | bash
+```
+
+That installs the Qt libraries it needs if any are missing (with `pacman`, on
+Omarchy and Arch), downloads the latest release, checks its checksum and
+installs it for your user:
+
+- the app in `~/.local/bin/whereintheworld`, one self-contained binary with
+  the map, flags, sounds and translations built in;
+- **Where in the World** in the app launcher (`Super + Space`);
+- the launcher icon. On Omarchy it is drawn in your theme's colours and
+  redrawn whenever you switch themes, in the Papercraft or Arcade icon set
+  alike, the same way Omarchy's own apps' icons are. Elsewhere it is a fixed icon.
+
+Run the same command again to update. To install a particular release, set
+`WHEREINTHEWORLD_VERSION=v0.1.0-alpha.1` before `bash`. To remove it:
+
+```sh
+~/.local/bin/whereintheworld --uninstall
+```
+
+That keeps your players, scores and settings. Releases are built for x86_64
+Linux with Qt 6.8 or newer; on other systems, build from source (below).
+Sounds play through PipeWire's `pw-play` or `paplay`; if neither is there the
+speaker button says so.
+
 ## Screenshots
 
 Each one uses a different Omarchy theme. The map style is set in Settings; the
@@ -50,16 +84,7 @@ rest of the window always follows the theme.
 
 ![Settings, with the Map, Satellite and Theme styles](docs/settings.png)
 
-## Install
-
-```sh
-bin/install
-```
-
-That builds the package with `makepkg -fsi`, so Where in the World appears in
-the Omarchy launcher (`Super + Space`). It needs Qt 6 (`qt6-base`,
-`qt6-declarative`, `qt6-svg`, `qt6-wayland`), which Omarchy has. Sounds play
-through PipeWire's `pw-play`; if it isn't there the speaker button says so.
+## Command line
 
 You can also open straight into a quiz:
 
@@ -106,10 +131,20 @@ arrives, its implementation goes in `main.cpp` and the local accounts are
 deleted: `src/localplayers.{h,cpp}`, `src/qml/PlayerPicker.qml` and the
 Players section of Settings. A test makes sure nothing else depends on them.
 
+## From source
+
+You need a C++20 compiler, `make` and Qt 6.8 or newer (`qt6-base`,
+`qt6-declarative`, `qt6-svg`, and `qt6-wayland` to run under Wayland).
+
+```sh
+git clone --recurse-submodules https://github.com/daniel-marr/omarchy-app-whereintheworld.git
+cd omarchy-app-whereintheworld
+bin/install      # builds, then installs for your user as the one-line install does
+```
+
 ## Development
 
 ```sh
-git submodule update --init   # once: fetches third_party/omarchy-ui
 bin/build        # qmake6 and make into build/whereintheworld
 bin/test         # builds and runs the Qt Test suite offscreen
 bin/build-data   # regenerates the map, places, flags and sounds (needs Node)
@@ -125,7 +160,23 @@ bin/build-data   # regenerates the map, places, flags and sounds (needs Node)
 - `tools/build-data/build.mjs` turns the open datasets into
   `src/data/places.json` and `src/data/world.bin`. Its output is committed, so
   building the app needs no network and no Node.
+- `share/` holds the launcher entry, the icon templates Omarchy draws in the
+  theme's colours (`whereintheworld.svg.tpl`, and the pixel
+  `whereintheworld-arcade.svg.tpl`) and the fixed icon. They are built into
+  the binary, and `--install` writes them out.
 - `SPEC.md` is the design spec.
+
+## Releasing
+
+1. Set the new version in `VERSION` and add its section to `CHANGELOG.md`.
+2. Commit, then tag and push: `git tag v$(cat VERSION) && git push origin main --tags`.
+
+The Release workflow builds and tests that tag, checks it matches `VERSION`,
+and publishes `whereintheworld-x86_64` with its checksum, using the
+changelog section as the release notes. The one-line install picks it up
+straight away. Releases are published as normal releases rather than
+pre-releases, because GitHub's "latest" (which the install uses) skips
+pre-releases; the alpha is in the version number.
 
 ## Licence
 

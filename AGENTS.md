@@ -20,9 +20,13 @@ Rules for any view you write or change:
 
 The map and globe (`mapitem.cpp`), the quiz engine, the data, the players, translations (`translator.cpp`, which follows the Omarchy language for the app's own strings), and `src/qml/MapPalette.qml`: the land fills, ocean, graticule and right/wrong colours the kit has no token for. Small helpers built from kit tokens: `AppText`, `FlagImage`, `FittedTitle`, `PlayerBadge`, `TrendChart`, `HintBar`, `RegionBar`, `ZoomControls`.
 
-## The launcher icon
+## Installing, the launcher entry and the icon
 
-The desktop entry names the icon (`Icon=whereintheworld`), never a path. Omarchy draws it in the theme's colors from a template: `pkgbuild/whereintheworld.svg.tpl` (papercraft) and `pkgbuild/whereintheworld-arcade.svg.tpl` (arcade, a 16 by 16 pixel grid), which `bin/install` copies into `~/.config/omarchy/icons/<set>/whereintheworld.svg.tpl` before running `omarchy-theme-set-icons`. Colors are only the icon roles (`{{ icon_main }}`, `{{ icon_main_end }}`, `{{ icon_paper }}`, `{{ icon_shadow }}`, ...). `pkgbuild/whereintheworld.svg` is the same drawing in Tokyo Night colors, the fixed fallback the package installs to `/usr/share/icons`. Nothing may put a real file at `~/.local/share/icons/hicolor/scalable/apps/whereintheworld.svg`: Omarchy keeps it as the user's own and stops recoloring.
+The release is one binary. `whereintheworld --install` (`src/install.cpp`) copies it to `~/.local/bin`, writes the launcher entry to `~/.local/share/applications` with `Exec=` the full path, and sets up the icon, all from files in `share/` built into the binary through `src/install.qrc`. `--uninstall` takes exactly those away and never touches the players' data. `install.sh` is the one-line install: Qt from pacman if missing, the latest release binary checked against its `.sha256`, then `--install`. `bin/install` builds and runs `--install` from a checkout. There is no Arch package.
+
+The desktop entry names the icon (`Icon=whereintheworld`), never a path. Under Omarchy, `--install` puts the templates `share/whereintheworld.svg.tpl` (papercraft) and `share/whereintheworld-arcade.svg.tpl` (arcade, a 16 by 16 pixel grid) in `~/.config/omarchy/icons/<set>/whereintheworld.svg.tpl`, the fixed `share/whereintheworld.svg` at `~/.local/share/icons/whereintheworld.svg` (launchers only fall back to it), and runs `omarchy-theme-set-icons`, which draws the icon and links it at `~/.local/share/icons/hicolor/scalable/apps/whereintheworld.svg`. Templates use only the icon roles (`{{ icon_main }}`, `{{ icon_main_end }}`, `{{ icon_paper }}`, `{{ icon_shadow }}`, ...). Nothing may leave a real file at that hicolor path: Omarchy keeps it as the user's own and stops recolouring. Without Omarchy the fixed icon goes in hicolor instead.
+
+Releases: bump `VERSION`, add the `CHANGELOG.md` section, push the tag `v<VERSION>`; `.github/workflows/release.yml` builds, tests and publishes.
 
 ## Building and checking
 

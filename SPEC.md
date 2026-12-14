@@ -224,7 +224,8 @@ src/data/                   built by bin/build-data, compiled into the binary
 src/flags/                  SVG flags
 src/i18n/
 tests/whereintheworld_tests.{pro,cpp}
-pkgbuild/PKGBUILD  pkgbuild/whereintheworld.desktop  pkgbuild/whereintheworld.svg
+share/whereintheworld.desktop  share/whereintheworld.svg{,.tpl}  share/whereintheworld-arcade.svg.tpl
+install.sh                  the one-line install; the binary installs itself (--install)
 ```
 
 Runtime dependencies: `qt6-base` (includes the SQLite driver),
