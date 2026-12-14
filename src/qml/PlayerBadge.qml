@@ -2,8 +2,8 @@ import QtQuick
 import Omarchy.Theme as Theme
 import WhereInTheWorld
 
-// A player's initial on their colour. Rounded like every other surface,
-// so sharp under rounding 0. The colours are the map palette's hues, which
+// A player's initial on their colour. A true circle, so it keeps its shape
+// whatever the theme's rounding. The colours are the map palette's hues, which
 // the kit's Avatar (foreground glass) has no way to carry.
 Rectangle {
     property string name
@@ -12,7 +12,7 @@ Rectangle {
 
     width: size
     height: size
-    radius: Math.min(size / 2, Theme.Style.cornerRadius)
+    radius: size / 2
     color: MapPalette.players[colour % MapPalette.players.length]
 
     AppText {

@@ -22,6 +22,5 @@ package() {
   install -Dm644 src/data/LICENSE.md "$pkgdir/usr/share/licenses/$pkgname/DATA.md"
   install -Dm644 third_party/omarchy-ui/LICENSE "$pkgdir/usr/share/licenses/$pkgname/OMARCHY-UI"
   install -Dm644 "$startdir/whereintheworld.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/whereintheworld.svg"
-  install -Dm644 "$startdir/whereintheworld-symbolic.svg" "$pkgdir/usr/share/icons/hicolor/symbolic/apps/whereintheworld-symbolic.svg"
   install -Dm644 "$startdir/whereintheworld.desktop" "$pkgdir/usr/share/applications/whereintheworld.desktop"
 }

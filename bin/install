@@ -3,5 +3,25 @@ set -eu
 
 ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
 "$ROOT/bin/build"
-cd "$ROOT/pkgbuild"
-exec makepkg -fsi "$@"
+(cd "$ROOT/pkgbuild" && makepkg -fsi "$@")
+
+# The launcher icon follows the theme the way Omarchy's own apps do: Omarchy
+# draws a template named after the desktop entry's Icon= in the theme's colors
+# and links it where launchers look. The package only ships a plain fallback in
+# /usr/share/icons, so the template goes in the user's icon sets, one per set
+# so the icon survives a switch between them.
+ICON=whereintheworld
+SETS="$HOME/.config/omarchy/icons"
+install -Dm644 "$ROOT/pkgbuild/$ICON.svg.tpl" "$SETS/papercraft/$ICON.svg.tpl"
+install -Dm644 "$ROOT/pkgbuild/$ICON-arcade.svg.tpl" "$SETS/arcade/$ICON.svg.tpl"
+
+# A real file where Omarchy links the drawn icon counts as the user's own and
+# is never replaced, so clear one an older install left there.
+LINK="${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/scalable/apps/$ICON.svg"
+if [ -f "$LINK" ] && [ ! -L "$LINK" ]; then rm -f "$LINK"; fi
+
+if command -v omarchy-theme-set-icons >/dev/null 2>&1; then
+  omarchy-theme-set-icons
+else
+  echo "This Omarchy draws no icon templates yet; the launcher shows the fixed icon until it does."
+fi

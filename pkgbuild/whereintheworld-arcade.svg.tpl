@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" shape-rendering="crispEdges">
+  <title>Where in the World</title>
+  <desc>A globe in pixels: an ocean in the main color with pale continents, inside a dark outline.</desc>
+  <!-- A 16 by 16 grid of 28 unit pixels. Each color is one path of rectangles,
+       with a hairline stroke of its own so no seam shows between neighbors. -->
+  <path fill="{{ icon_shadow }}" stroke="{{ icon_shadow }}" d="M144 4h168v28h-168zM116 32h28v28h-28zM312 32h28v28h-28zM88 60h28v28h-28zM340 60h28v28h-28zM60 88h28v28h-28zM368 88h28v28h-28zM32 116h28v28h-28zM396 116h28v28h-28zM4 144h28v28h-28zM424 144h28v28h-28zM4 172h28v28h-28zM424 172h28v28h-28zM4 200h28v28h-28zM424 200h28v28h-28zM4 228h28v28h-28zM424 228h28v28h-28zM4 256h28v28h-28zM424 256h28v28h-28zM4 284h28v28h-28zM424 284h28v28h-28zM32 312h28v28h-28zM396 312h28v28h-28zM60 340h28v28h-28zM368 340h28v28h-28zM88 368h28v28h-28zM340 368h28v28h-28zM116 396h28v28h-28zM312 396h28v28h-28zM144 424h168v28h-168z"/>
+  <path fill="{{ icon_main }}" stroke="{{ icon_main }}" d="M256 32h56v28h-56zM228 60h112v28h-112zM200 88h84v28h-84zM312 88h56v28h-56zM172 116h56v28h-56zM340 116h56v28h-56zM144 144h56v28h-56zM368 144h56v28h-56zM116 172h84v28h-84zM368 172h56v28h-56zM88 200h56v28h-56zM396 200h28v28h-28zM116 228h168v28h-168zM396 228h28v28h-28zM32 256h56v28h-56zM144 256h140v28h-140zM368 256h56v28h-56zM32 284h56v28h-56zM172 284h112v28h-112zM368 284h56v28h-56zM60 312h56v28h-56zM172 312h224v28h-224zM88 340h56v28h-56zM200 340h168v28h-168zM116 368h224v28h-224zM144 396h168v28h-168z"/>
+  <path fill="{{ icon_main_end }}" stroke="{{ icon_main_end }}" d="M144 32h112v28h-112zM116 60h112v28h-112zM88 88h112v28h-112zM60 116h112v28h-112zM32 144h112v28h-112zM32 172h84v28h-84zM32 200h28v28h-28zM32 228h28v28h-28z"/>
+  <path fill="{{ icon_paper }}" stroke="{{ icon_paper }}" d="M284 88h28v28h-28zM228 116h112v28h-112zM200 144h168v28h-168zM200 172h168v28h-168zM60 200h28v28h-28zM144 200h252v28h-252zM60 228h56v28h-56zM284 228h112v28h-112zM88 256h56v28h-56zM284 256h84v28h-84zM88 284h84v28h-84zM284 284h84v28h-84zM116 312h56v28h-56zM144 340h56v28h-56z"/>
+</svg>

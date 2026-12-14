@@ -1,7 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 832 832" width="256" height="256">
-  <!-- The Omarchy "earth" glyph the app shows in its top bar (Nerd Font md-earth),
-       as a single path filled with currentColor. Symbolic-aware icon loaders
-       (GTK, Qt) recolour it to the theme's foreground; anything else shows the
-       default Omarchy foreground set above. -->
-  <path fill="currentColor" transform="translate(0 776) scale(1 -1)" d="M662 135Q654 160 631.5 177.0Q609 194 582 194H541V319Q541 337 529.5 348.5Q518 360 500 360H250V444H332Q350 444 362.5 455.5Q375 467 375 485V569H457Q492 569 516.5 593.5Q541 618 541 651V669Q635 632 692.5 548.0Q750 464 750 360Q750 296 726.5 238.0Q703 180 662 135ZM375 30Q293 40 226.5 86.5Q160 133 121.0 204.5Q82 276 82 360Q82 397 92 434L291 235V194Q291 159 315.5 134.5Q340 110 375 110ZM416 776Q334 776 257.0 745.0Q180 714 121.0 655.0Q62 596 31.0 519.0Q0 442 0.0 360.0Q0 278 31.0 201.0Q62 124 121.0 65.0Q180 6 257.0 -25.0Q334 -56 416.0 -56.0Q498 -56 575.0 -25.0Q652 6 711.0 65.0Q770 124 801.0 201.0Q832 278 832.0 360.0Q832 442 801.0 519.0Q770 596 711.0 655.0Q652 714 575.0 745.0Q498 776 416 776Z"/>
-</svg>
