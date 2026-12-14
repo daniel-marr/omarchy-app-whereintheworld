@@ -34,7 +34,7 @@ jobs:
           cp build/whereintheworld dist/whereintheworld-x86_64
           strip dist/whereintheworld-x86_64
           (cd dist && sha256sum whereintheworld-x86_64 > whereintheworld-x86_64.sha256)
-          ./dist/whereintheworld-x86_64 --version
+          QT_QPA_PLATFORM=offscreen ./dist/whereintheworld-x86_64 --version
       - name: Release notes
         run: |
           awk -v v="$(cat VERSION)" '
