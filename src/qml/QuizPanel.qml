@@ -169,7 +169,9 @@ O.Card {
         }
 
         Counter {
-            value: quiz ? String(quiz.index + (quiz.feedback === "right" ? 1 : 0)) : "0"
+            // The answer just given counts before the next question comes;
+            // after the last one the index has already reached the total.
+            value: quiz ? String(Math.min(quiz.total, quiz.index + (quiz.feedback === "right" ? 1 : 0))) : "0"
             suffix: quiz ? " / " + quiz.total : ""
             label: qsTr("Found")
         }

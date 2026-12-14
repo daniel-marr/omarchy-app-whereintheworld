@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- `--version` answers without a display.
+- The quiz's Found counter no longer reads one past the total after the last answer.
+- README screenshots of the current interface.
+
 ## 0.1.0-alpha.1
 
 The first public alpha.
