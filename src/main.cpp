@@ -30,10 +30,14 @@ const QStringList kPrompts = {"country", "capital", "flag", "currency-find", "cu
 }
 
 int main(int argc, char *argv[]) {
-    // --install and --uninstall need no window or display: answer them
-    // before a GUI application exists.
+    // --install, --uninstall and --version need no window or display: answer
+    // them before a GUI application exists.
     for (int i = 1; i < argc; ++i) {
         const QByteArray arg = argv[i];
+        if (arg == "--version" || arg == "-v") {
+            printf("whereintheworld %s\n", APP_VERSION);
+            return 0;
+        }
         if (arg == "--install" || arg == "--uninstall") {
             QCoreApplication core(argc, argv);
             core.setApplicationVersion(QStringLiteral(APP_VERSION));
